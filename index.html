@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -25,10 +26,45 @@
     }
     .flow-animated {
       stroke-dasharray: 10 8;
-      animation: flowDash 1.2s linear infinite;
+      animation: flowDash var(--flow-duration, 1.2s) linear infinite;
     }
     .flow-paused .flow-animated {
       animation-play-state: paused;
+    }
+
+    /* Thermal pulse for Kiln overheat */
+    @keyframes thermalPulse {
+      0%, 100% { filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.75)); }
+      50% { filter: drop-shadow(0 0 18px rgba(249, 115, 22, 0.95)); }
+    }
+    .kiln-overheat {
+      animation: thermalPulse 1.2s ease-in-out infinite;
+    }
+
+    /* Custom range sliders for Simulator */
+    input[type="range"].sim-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(51, 65, 85, 0.9);
+      outline: none;
+    }
+    input[type="range"].sim-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].sim-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
     }
 
     /* Equipment interactive hover & active states */
@@ -125,6 +161,12 @@
       <button onclick="toggleReactionsModal()" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 hover:bg-amber-500/25 transition-all" title="Ver Reações Químicas">
         <span>⚗️</span>
         <span class="hidden sm:inline">Reações</span>
+      </button>
+
+      <!-- Simulator Toggle Button -->
+      <button id="simTopBtn" onclick="openSimulator()" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500/15 text-sky-400 border border-sky-500/30 hover:bg-sky-500/25 transition-all" title="Abrir Simulador de Variáveis">
+        <span>🎛️</span>
+        <span class="hidden sm:inline">Simulador</span>
       </button>
 
       <!-- Guided Tour Button -->
@@ -238,39 +280,126 @@
             <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
           </marker>
 
-          <!-- Equipment Gradients -->
-          <linearGradient id="grad-yellow" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#fde047" />
-            <stop offset="100%" stop-color="#eab308" />
+          <!-- 3D Drop Shadow & Glow Filters -->
+          <filter id="shadow3d" x="-20%" y="-20%" width="145%" height="145%">
+            <feDropShadow dx="3" dy="7" stdDeviation="4.5" flood-color="#020617" flood-opacity="0.52" />
+          </filter>
+          <filter id="kilnGlow" x="-25%" y="-25%" width="150%" height="150%">
+            <feGaussianBlur stdDeviation="5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+
+          <!-- Realistic 3D Cylindrical Horizontal Gradients (Left shadow -> Specular highlight -> Right shade) -->
+          <linearGradient id="grad-yellow" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#a16207" />
+            <stop offset="22%" stop-color="#fde047" />
+            <stop offset="38%" stop-color="#fef9c3" />
+            <stop offset="68%" stop-color="#eab308" />
+            <stop offset="92%" stop-color="#854d0e" />
+            <stop offset="100%" stop-color="#ca8a04" />
           </linearGradient>
-          <linearGradient id="grad-red" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#fb7185" />
-            <stop offset="100%" stop-color="#e11d48" />
+          <linearGradient id="grad-yellow-cap" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fef9c3" />
+            <stop offset="55%" stop-color="#facc15" />
+            <stop offset="100%" stop-color="#a16207" />
           </linearGradient>
-          <linearGradient id="grad-coral" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#fb923c" />
-            <stop offset="100%" stop-color="#ea580c" />
+
+          <linearGradient id="grad-red" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#881337" />
+            <stop offset="24%" stop-color="#fb7185" />
+            <stop offset="38%" stop-color="#fecdd3" />
+            <stop offset="68%" stop-color="#e11d48" />
+            <stop offset="92%" stop-color="#881337" />
+            <stop offset="100%" stop-color="#be123c" />
           </linearGradient>
-          <linearGradient id="grad-green" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#6ee7b7" />
-            <stop offset="100%" stop-color="#10b981" />
+          <linearGradient id="grad-red-cap" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffe4e6" />
+            <stop offset="55%" stop-color="#f43f5e" />
+            <stop offset="100%" stop-color="#881337" />
           </linearGradient>
-          <linearGradient id="grad-mint" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#a7f3d0" />
-            <stop offset="100%" stop-color="#34d399" />
+
+          <linearGradient id="grad-coral" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#9a3412" />
+            <stop offset="24%" stop-color="#fb923c" />
+            <stop offset="38%" stop-color="#ffedd5" />
+            <stop offset="68%" stop-color="#ea580c" />
+            <stop offset="92%" stop-color="#7c2d12" />
+            <stop offset="100%" stop-color="#c2410c" />
           </linearGradient>
-          <linearGradient id="grad-gray" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#94a3b8" />
-            <stop offset="100%" stop-color="#475569" />
+          <linearGradient id="grad-coral-cap" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffedd5" />
+            <stop offset="55%" stop-color="#f97316" />
+            <stop offset="100%" stop-color="#9a3412" />
           </linearGradient>
-          <linearGradient id="grad-kiln" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#f59e0b" />
-            <stop offset="50%" stop-color="#fde047" />
-            <stop offset="100%" stop-color="#f59e0b" />
+
+          <linearGradient id="grad-green" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#065f46" />
+            <stop offset="22%" stop-color="#34d399" />
+            <stop offset="36%" stop-color="#a7f3d0" />
+            <stop offset="68%" stop-color="#10b981" />
+            <stop offset="92%" stop-color="#064e3b" />
+            <stop offset="100%" stop-color="#047857" />
           </linearGradient>
-          <linearGradient id="grad-digestor" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#fdba74" />
-            <stop offset="100%" stop-color="#f97316" />
+          <linearGradient id="grad-green-cap" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#d1fae5" />
+            <stop offset="55%" stop-color="#34d399" />
+            <stop offset="100%" stop-color="#065f46" />
+          </linearGradient>
+
+          <linearGradient id="grad-mint" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#0f766e" />
+            <stop offset="22%" stop-color="#5eead4" />
+            <stop offset="38%" stop-color="#ccfbf1" />
+            <stop offset="68%" stop-color="#14b8a6" />
+            <stop offset="92%" stop-color="#115e59" />
+            <stop offset="100%" stop-color="#0d9488" />
+          </linearGradient>
+          <linearGradient id="grad-mint-cap" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#f0fdfa" />
+            <stop offset="55%" stop-color="#5eead4" />
+            <stop offset="100%" stop-color="#0f766e" />
+          </linearGradient>
+
+          <linearGradient id="grad-gray" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#1e293b" />
+            <stop offset="24%" stop-color="#94a3b8" />
+            <stop offset="38%" stop-color="#e2e8f0" />
+            <stop offset="68%" stop-color="#64748b" />
+            <stop offset="92%" stop-color="#0f172a" />
+            <stop offset="100%" stop-color="#334155" />
+          </linearGradient>
+          <linearGradient id="grad-gray-cap" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#f1f5f9" />
+            <stop offset="55%" stop-color="#94a3b8" />
+            <stop offset="100%" stop-color="#334155" />
+          </linearGradient>
+
+          <!-- Vertical 3D Cylindrical Shading for Horizontal Rotary Kiln -->
+          <linearGradient id="grad-kiln" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#92400e" />
+            <stop offset="22%" stop-color="#fde047" />
+            <stop offset="38%" stop-color="#fef9c3" />
+            <stop offset="68%" stop-color="#f59e0b" />
+            <stop offset="92%" stop-color="#78350f" />
+            <stop offset="100%" stop-color="#b45309" />
+          </linearGradient>
+
+          <linearGradient id="grad-steel" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#334155" />
+            <stop offset="35%" stop-color="#cbd5e1" />
+            <stop offset="70%" stop-color="#64748b" />
+            <stop offset="100%" stop-color="#1e293b" />
+          </linearGradient>
+
+          <linearGradient id="grad-digestor" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#9a3412" />
+            <stop offset="25%" stop-color="#fdba74" />
+            <stop offset="40%" stop-color="#ffedd5" />
+            <stop offset="72%" stop-color="#f97316" />
+            <stop offset="100%" stop-color="#7c2d12" />
           </linearGradient>
         </defs>
 
@@ -308,22 +437,17 @@
 
             <!-- Title Block Bottom Right -->
             <text x="1185" y="755" text-anchor="middle" fill="#e2e8f0" font-size="22" font-weight="800" class="diagram-title">Caustificação e Forno de Cal</text>
-            <text x="1185" y="778" text-anchor="middle" fill="#94a3b8" font-size="12" font-weight="600" class="diagram-subtitle">Elaborado por Michel Brenner</text>
-          </g>
-
-          <!-- EQUIPMENT NODES LAYER (Rendered by JS) -->
-          <g id="nodesLayer"></g>
-        </g>
-      </svg>
-    </main>
-
-    <!-- RIGHT INSPECTOR DRAWER / SIDEBAR -->
-    <aside id="inspectorPanel" class="w-full sm:w-[360px] lg:w-[390px] fixed sm:relative right-0 top-[57px] sm:top-0 bottom-0 z-30 bg-slate-900/98 sm:bg-slate-900/95 border-l border-slate-800 backdrop-blur-xl flex flex-col transform translate-x-full sm:translate-x-0 transition-transform duration-300 shadow-2xl">
-      <!-- Inspector Header -->
-      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
-        <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">Painel de Inspeção</h2>
+    <!-- RIGHT INSPECTOR & SIMULATOR DRAWER / SIDEBAR -->
+    <aside id="inspectorPanel" class="w-full sm:w-[375px] lg:w-[405px] fixed sm:relative right-0 top-[57px] sm:top-0 bottom-0 z-30 bg-slate-900/98 sm:bg-slate-900/95 border-l border-slate-800 backdrop-blur-xl flex flex-col transform translate-x-full sm:translate-x-0 transition-transform duration-300 shadow-2xl">
+      <!-- Sidebar Tabs Header -->
+      <div class="flex items-center justify-between px-3 py-2.5 border-b border-slate-800 gap-2">
+        <div class="flex items-center gap-1 bg-slate-800/80 p-1 rounded-xl border border-slate-700/60 flex-1">
+          <button id="tabBtnInspector" onclick="switchSidebarTab('inspector')" class="flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-xs font-bold transition-all bg-sky-500 text-white shadow">
+            <span>🔍</span> Inspeção
+          </button>
+          <button id="tabBtnSimulator" onclick="switchSidebarTab('simulator')" class="flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white">
+            <span>🎛️</span> Simulador
+          </button>
         </div>
         <button onclick="closeInspectorMobile()" class="sm:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -332,6 +456,11 @@
 
       <!-- Inspector Body -->
       <div id="inspectorContent" class="flex-1 overflow-y-auto p-4 space-y-4">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Simulator Body -->
+      <div id="simulatorContent" class="hidden flex-1 overflow-y-auto p-4 space-y-4">
         <!-- Populated dynamically -->
       </div>
     </aside>
@@ -387,7 +516,7 @@
     const EQUIPMENT = {
       digestor: {
         id: 'digestor', name: 'Digestor', tag: 'Destino Final', cycle: 'sodium',
-        shape: 'rect', x: 185, y: 20, w: 112, h: 48, fill: 'url(#grad-digestor)', stroke: '#fed7aa', textColor: '#1e293b',
+        shape: 'vessel', x: 185, y: 18, w: 114, h: 52, fill: 'url(#grad-digestor)', cap: 'url(#grad-coral-cap)', stroke: '#fed7aa', textColor: '#0f172a',
         summary: 'Equipamento de cozimento da madeira que recebe o Licor Branco (NaOH) pronto.',
         details: 'O Licor Branco clarificado e estocado nos tanques A e B é bombeado ao Digestor, onde o hidróxido de sódio (NaOH) atua como agente ativo na deslignificação dos cavacos de madeira para produção de celulose.',
         formula: 'Licor Branco (NaOH + Na₂S) → Cozimento',
@@ -396,7 +525,7 @@
       },
       licor_branco_a: {
         id: 'licor_branco_a', name: 'Licor Branco "A"', tag: '23-102A', cycle: 'sodium',
-        shape: 'cylinder', x: 18, y: 105, w: 86, h: 76, fill: 'url(#grad-yellow)', stroke: '#fef08a', textColor: '#1e293b',
+        shape: 'cylinder', x: 18, y: 105, w: 86, h: 76, fill: 'url(#grad-yellow)', cap: 'url(#grad-yellow-cap)', stroke: '#fef08a', textColor: '#0f172a',
         summary: 'Tanque de estocagem de Licor Branco filtrado.',
         details: 'Armazena o licor branco clarificado (rico em NaOH) proveniente do CD Filtro antes do envio contínuo ao Digestor.',
         formula: 'L.B ⇒ NaOH (Hidróxido de Sódio)',
@@ -405,7 +534,7 @@
       },
       licor_branco_b: {
         id: 'licor_branco_b', name: 'Licor Branco "B"', tag: '23-102B', cycle: 'sodium',
-        shape: 'cylinder', x: 122, y: 105, w: 86, h: 76, fill: 'url(#grad-yellow)', stroke: '#fef08a', textColor: '#1e293b',
+        shape: 'cylinder', x: 122, y: 105, w: 86, h: 76, fill: 'url(#grad-yellow)', cap: 'url(#grad-yellow-cap)', stroke: '#fef08a', textColor: '#0f172a',
         summary: 'Tanque de estocagem paralelo de Licor Branco filtrado.',
         details: 'Opera em conjunto com o tanque 23-102A garantindo pulmão operacional de licor branco (NaOH) para alimentação estável do Digestor.',
         formula: 'L.B ⇒ NaOH (Hidróxido de Sódio)',
@@ -414,7 +543,7 @@
       },
       cd_filtro: {
         id: 'cd_filtro', name: 'CD Filtro', tag: 'Separação LB / Lama', cycle: 'both',
-        shape: 'rect', x: 64, y: 318, w: 106, h: 72, fill: 'url(#grad-red)', stroke: '#fecdd3', textColor: '#ffffff',
+        shape: 'filter', x: 64, y: 318, w: 106, h: 72, fill: 'url(#grad-red)', cap: 'url(#grad-red-cap)', stroke: '#fecdd3', textColor: '#ffffff',
         summary: 'Ponto de separação entre o Ciclo do Sódio e o Ciclo do Cálcio.',
         details: 'Consiste na passagem do licor branco bruto pelo filtro onde a lama de cal (CaCO₃) fica retida formando uma "torta", sendo removida com auxílio de um raspador. O licor branco filtrado é bombeado para os tanques de estocagem de licor branco e a lama de cal segue para o tanque de mistura/estocagem de lama.',
         formula: 'Licor Branco Bruto → NaOH (filtrado) + CaCO₃ (torta)',
@@ -423,7 +552,7 @@
       },
       tq_mistura: {
         id: 'tq_mistura', name: 'TQ Mistura', tag: '23-412', cycle: 'calcium',
-        shape: 'rect', x: 205, y: 215, w: 112, h: 64, fill: 'url(#grad-red)', stroke: '#fecdd3', textColor: '#ffffff',
+        shape: 'reactor', x: 205, y: 215, w: 112, h: 66, fill: 'url(#grad-red)', cap: 'url(#grad-red-cap)', stroke: '#fecdd3', textColor: '#ffffff',
         summary: 'Tanque de mistura e diluição da lama de cal.',
         details: 'Recebe a torta de lama de cal (CaCO₃) retirada do CD Filtro e realiza a homogeneização para bombeamento ao sistema de lavagem da lama.',
         formula: 'Lama de Cal ⇒ CaCO₃',
@@ -432,7 +561,7 @@
       },
       lavador_lama: {
         id: 'lavador_lama', name: 'Lavador Lama', tag: '23-103', cycle: 'calcium',
-        shape: 'rect', x: 365, y: 215, w: 112, h: 64, fill: 'url(#grad-red)', stroke: '#fecdd3', textColor: '#ffffff',
+        shape: 'clarifier', x: 365, y: 215, w: 112, h: 66, fill: 'url(#grad-red)', cap: 'url(#grad-red-cap)', stroke: '#fecdd3', textColor: '#ffffff',
         summary: 'Recupera a soda residual aderida à lama de cal, gerando LBF.',
         details: 'A lavagem da lama de cal tem por objetivo recuperar a soda (NaOH) que está aderida na lama. O filtrado resultante é o LBF (Licor Branco Fraco), enviado à caldeira de recuperação para dissolução do fundido (smelt).',
         formula: 'Lama + Água → Lama Lavada + LBF',
@@ -450,7 +579,7 @@
       },
       estoque_lama: {
         id: 'estoque_lama', name: 'Estoque Lama', tag: '23-404', cycle: 'calcium',
-        shape: 'rect', x: 525, y: 215, w: 112, h: 64, fill: 'url(#grad-red)', stroke: '#fecdd3', textColor: '#ffffff',
+        shape: 'reactor', x: 525, y: 215, w: 112, h: 66, fill: 'url(#grad-red)', cap: 'url(#grad-red-cap)', stroke: '#fecdd3', textColor: '#ffffff',
         summary: 'Tanque pulmão de armazenamento de lama de cal lavada.',
         details: 'Mantém a lama de cal (CaCO₃) em agitação constante e com consistência controlada antes de alimentar o Filtro de Lama.',
         formula: 'CaCO₃ em suspensão',
@@ -459,7 +588,7 @@
       },
       filtro_lama: {
         id: 'filtro_lama', name: 'Filtro Lama', tag: '23-122 A', cycle: 'calcium',
-        shape: 'rect', x: 685, y: 213, w: 112, h: 68, fill: 'url(#grad-coral)', stroke: '#fed7aa', textColor: '#ffffff',
+        shape: 'filter', x: 685, y: 213, w: 112, h: 68, fill: 'url(#grad-coral)', cap: 'url(#grad-coral-cap)', stroke: '#fed7aa', textColor: '#ffffff',
         summary: 'Desaguamento final da lama de cal antes do Forno de Cal.',
         details: 'Remove o máximo de umidade possível da lama de cal para reduzir o consumo térmico (combustível) no Forno de Cal. Possui interligação com o TQ Scrubber (24-131).',
         formula: 'CaCO₃ (torta seca ~75-80% sólidos)',
@@ -468,7 +597,7 @@
       },
       tq_scrubber: {
         id: 'tq_scrubber', name: 'TQ Scrubber', tag: '24-131', cycle: 'calcium',
-        shape: 'cylinder', x: 700, y: 42, w: 82, h: 82, fill: 'url(#grad-coral)', stroke: '#fed7aa', textColor: '#ffffff',
+        shape: 'cylinder', x: 700, y: 42, w: 82, h: 82, fill: 'url(#grad-coral)', cap: 'url(#grad-coral-cap)', stroke: '#fed7aa', textColor: '#ffffff',
         summary: 'Tanque do lavador de gases (Scrubber) associado à recuperação de particulados.',
         details: 'Coleta a água de lavagem carregada com partículas finas de cal/lama capturadas dos gases, retornando sólidos ao circuito do Filtro de Lama.',
         formula: 'Recuperação de finos de CaCO₃ / CaO',
@@ -477,7 +606,7 @@
       },
       forno_cal: {
         id: 'forno_cal', name: 'Forno de Cal', tag: 'Calcinação', cycle: 'calcium',
-        shape: 'rect', x: 878, y: 195, w: 156, h: 72, fill: 'url(#grad-kiln)', stroke: '#fef08a', textColor: '#1e293b',
+        shape: 'kiln', x: 874, y: 196, w: 164, h: 70, fill: 'url(#grad-kiln)', stroke: '#fef08a', textColor: '#0f172a',
         summary: 'Converte carbonato de cálcio (CaCO₃) em óxido de cálcio (CaO) sob alta temperatura.',
         details: 'Forno rotativo onde ocorre a calcinação da lama de cal. Através do fornecimento de calor (~850°C a 1050°C), o CaCO₃ se decompõe em óxido de cálcio (cal virgem) e gás carbônico (CO₂).',
         formula: 'CaCO₃ + Calor → CaO + CO₂',
@@ -495,7 +624,7 @@
       },
       silo_cao: {
         id: 'silo_cao', name: 'Silo de CaO', tag: 'Óxido de Cálcio', cycle: 'calcium',
-        shape: 'silo', x: 1185, y: 98, w: 92, h: 124, fill: 'url(#grad-green)', stroke: '#a7f3d0', textColor: '#064e3b',
+        shape: 'silo', x: 1185, y: 98, w: 92, h: 124, fill: 'url(#grad-green)', cap: 'url(#grad-green-cap)', stroke: '#a7f3d0', textColor: '#022c22',
         summary: 'Armazena o Óxido de Cálcio (CaO) regenerado e de make-up.',
         details: 'Recebe o CaO produzido no Forno de Cal e a reposição externa ("Make up" CaO), dosando o produto de forma controlada para os Apagadores 1 e 2.',
         formula: 'CaO (Óxido de Cálcio)',
@@ -513,7 +642,7 @@
       },
       cx_distribuicao: {
         id: 'cx_distribuicao', name: 'Cx Distribuição / TQ Estabilização', tag: 'Estabilização', cycle: 'sodium',
-        shape: 'cylinder', x: 122, y: 495, w: 98, h: 72, fill: 'url(#grad-yellow)', stroke: '#fef08a', textColor: '#1e293b',
+        shape: 'cylinder', x: 122, y: 495, w: 98, h: 72, fill: 'url(#grad-yellow)', cap: 'url(#grad-yellow-cap)', stroke: '#fef08a', textColor: '#0f172a',
         summary: 'Distribui e estabiliza o fluxo de licor verde e retornos filtrados.',
         details: 'Recebe a alimentação do licor verde bruto e o filtrado recuperado do Separador Filtrado (23-424), equalizando o envio aos clarificadores.',
         formula: 'Equalização de Licor Verde',
@@ -522,7 +651,7 @@
       },
       separador_filtrado: {
         id: 'separador_filtrado', name: 'Separador Filtrado', tag: '23-424', cycle: 'sodium',
-        shape: 'cylinder', x: 122, y: 598, w: 98, h: 64, fill: 'url(#grad-yellow)', stroke: '#fef08a', textColor: '#1e293b',
+        shape: 'cylinder', x: 122, y: 598, w: 98, h: 64, fill: 'url(#grad-yellow)', cap: 'url(#grad-yellow-cap)', stroke: '#fef08a', textColor: '#0f172a',
         summary: 'Recebe o licor filtrado proveniente do Filtro de Dregs.',
         details: 'Separa e retorna o licor alcalino recuperado na filtragem dos dregs para o tanque de estabilização, evitando perdas de sódio.',
         formula: 'Retorno de Licor Filtrado',
@@ -531,7 +660,7 @@
       },
       filtro_dregs: {
         id: 'filtro_dregs', name: 'Filtro de Dregs', tag: '23-121', cycle: 'sodium',
-        shape: 'rect', x: 152, y: 696, w: 96, h: 56, fill: 'url(#grad-yellow)', stroke: '#fef08a', textColor: '#1e293b',
+        shape: 'filter', x: 152, y: 696, w: 96, h: 56, fill: 'url(#grad-yellow)', cap: 'url(#grad-yellow-cap)', stroke: '#fef08a', textColor: '#0f172a',
         summary: 'Filtra e remove os dregs lavados do processo.',
         details: 'Retém os dregs (impurezas insolúveis: carbono não queimado, ferro, sílica, cálcio, alumínio e sulfetos) para descarte sólido e envia o líquido filtrado ao Separador 23-424.',
         formula: 'Purga de Dregs (Impurezas Insolúveis)',
@@ -540,7 +669,7 @@
       },
       clarificado_a: {
         id: 'clarificado_a', name: 'Licor Verde Clarificado "A"', tag: 'TQ-23-405', cycle: 'sodium',
-        shape: 'rect', x: 245, y: 472, w: 108, h: 120, fill: 'url(#grad-green)', stroke: '#a7f3d0', textColor: '#064e3b',
+        shape: 'clarifier', x: 245, y: 472, w: 108, h: 120, fill: 'url(#grad-green)', cap: 'url(#grad-green-cap)', stroke: '#a7f3d0', textColor: '#022c22',
         summary: 'Separa as impurezas (dregs) do licor verde por decantação.',
         details: 'Tem a função de separar as impurezas por decantação, onde é utilizado polímero para acelerar esse processo. O licor verde clarificado segue ao resfriador e o lodo de fundo (dregs) vai ao Lavador de Dregs.',
         formula: 'Licor Verde ⇒ Na₂CO₃ (Carbonato de Sódio)',
@@ -549,7 +678,7 @@
       },
       clarificado_b: {
         id: 'clarificado_b', name: 'Licor Verde Clarificado "B"', tag: 'TQ 23-101', cycle: 'sodium',
-        shape: 'rect', x: 375, y: 472, w: 108, h: 120, fill: 'url(#grad-green)', stroke: '#a7f3d0', textColor: '#064e3b',
+        shape: 'clarifier', x: 375, y: 472, w: 108, h: 120, fill: 'url(#grad-green)', cap: 'url(#grad-green-cap)', stroke: '#a7f3d0', textColor: '#022c22',
         summary: 'Unidade paralela de clarificação do licor verde por decantação.',
         details: 'Opera em paralelo ao TQ-23-405 utilizando polímero floculante para decantar os dregs e entregar licor verde límpido ao Resfriador.',
         formula: 'Licor Verde ⇒ Na₂CO₃ (Carbonato de Sódio)',
@@ -558,7 +687,7 @@
       },
       lavador_dregs: {
         id: 'lavador_dregs', name: 'Lavador de Dregs', tag: 'TQ 21-405', cycle: 'sodium',
-        shape: 'cylinder', x: 306, y: 668, w: 108, h: 86, fill: 'url(#grad-yellow)', stroke: '#fef08a', textColor: '#1e293b',
+        shape: 'clarifier', x: 306, y: 668, w: 108, h: 86, fill: 'url(#grad-yellow)', cap: 'url(#grad-yellow-cap)', stroke: '#fef08a', textColor: '#0f172a',
         summary: 'Lava os dregs decantados para recuperar a alcalinidade residual.',
         details: 'Dregs são impurezas insolúveis no licor verde constituídas de: carbono não queimado, ferro, sílica, cálcio, alumínio e sulfetos. A lavagem recupera o sódio antes do envio ao Filtro de Dregs.',
         formula: 'Lavagem de Impurezas Insolúveis (Dregs)',
@@ -567,7 +696,7 @@
       },
       resfriador_lv: {
         id: 'resfriador_lv', name: 'Resfriador Licor Verde', tag: 'Controle Térmico', cycle: 'sodium',
-        shape: 'cylinder', x: 512, y: 342, w: 94, h: 98, fill: 'url(#grad-mint)', stroke: '#d1fae5', textColor: '#064e3b',
+        shape: 'cylinder', x: 512, y: 342, w: 94, h: 98, fill: 'url(#grad-mint)', cap: 'url(#grad-mint-cap)', stroke: '#d1fae5', textColor: '#022c22',
         summary: 'Ajusta a temperatura do licor verde antes dos apagadores.',
         details: 'Como a reação de apagamento da cal (CaO + H₂O) é fortemente exotérmica, resfriar o licor verde clarificado evita ebulição violenta nos Apagadores 1 e 2.',
         formula: 'Controle de Temperatura do Na₂CO₃',
@@ -576,7 +705,7 @@
       },
       apagador_1: {
         id: 'apagador_1', name: 'Apagador 1', tag: 'Extinção da Cal', cycle: 'both',
-        shape: 'cylinder', x: 870, y: 345, w: 112, h: 62, fill: 'url(#grad-gray)', stroke: '#cbd5e1', textColor: '#ffffff',
+        shape: 'reactor', x: 870, y: 345, w: 112, h: 62, fill: 'url(#grad-gray)', cap: 'url(#grad-gray-cap)', stroke: '#cbd5e1', textColor: '#ffffff',
         summary: 'Mistura CaO com Licor Verde formando Cal Hidratada Ca(OH)₂.',
         details: 'Ponto de encontro dos ciclos de Sódio e Cálcio. O óxido de cálcio (CaO) reage com a água do licor verde formando hidróxido de cálcio ("Cal Hidratada"). Alimenta a linha dos Reatores 1, 2 e 3 e descarta Grits.',
         formula: 'CaO + H₂O → Ca(OH)₂ ("Cal Hidratada")',
@@ -585,7 +714,7 @@
       },
       apagador_2: {
         id: 'apagador_2', name: 'Apagador 2', tag: 'Extinção da Cal', cycle: 'both',
-        shape: 'cylinder', x: 1038, y: 302, w: 112, h: 62, fill: 'url(#grad-gray)', stroke: '#cbd5e1', textColor: '#ffffff',
+        shape: 'reactor', x: 1038, y: 302, w: 112, h: 62, fill: 'url(#grad-gray)', cap: 'url(#grad-gray-cap)', stroke: '#cbd5e1', textColor: '#ffffff',
         summary: 'Segunda unidade de apagamento de cal em paralelo.',
         details: 'Recebe CaO do Silo e Licor Verde do Resfriador, formando Ca(OH)₂. Alimenta a linha dos Reatores 4 e 5 e remove partículas não reagidas para o classificador de Grits.',
         formula: 'CaO + H₂O → Ca(OH)₂ ("Cal Hidratada")',
@@ -594,7 +723,7 @@
       },
       grits: {
         id: 'grits', name: 'Grits', tag: 'Classificador "Jacaré"', cycle: 'calcium',
-        shape: 'cylinder', x: 1188, y: 432, w: 92, h: 74, fill: 'url(#grad-coral)', stroke: '#fed7aa', textColor: '#ffffff',
+        shape: 'cylinder', x: 1188, y: 432, w: 92, h: 74, fill: 'url(#grad-coral)', cap: 'url(#grad-coral-cap)', stroke: '#fed7aa', textColor: '#ffffff',
         summary: 'Remoção de partículas sólidas que não reagiram nos apagadores.',
         details: 'Grits são partículas sólidas (cal superqueimada, pedras, sílica) que não reagiram nos apagadores, sendo removidos por um classificador mecânico conhecido popularmente como "jacaré".',
         formula: 'Descarte de sólidos inertes (Grits)',
@@ -603,7 +732,7 @@
       },
       reator_1: {
         id: 'reator_1', name: 'Reator 1', tag: '23-112', cycle: 'both',
-        shape: 'cylinder', x: 934, y: 432, w: 72, h: 68, fill: 'url(#grad-gray)', stroke: '#cbd5e1', textColor: '#ffffff',
+        shape: 'reactor', x: 934, y: 432, w: 72, h: 68, fill: 'url(#grad-gray)', cap: 'url(#grad-gray-cap)', stroke: '#cbd5e1', textColor: '#ffffff',
         summary: '1º estágio de caustificação da Linha 1.',
         details: 'Caustificação: O Ca(OH)₂ formado nos apagadores reage com o Na₂CO₃ do licor verde produzindo NaOH (agente ativo do licor branco) e CaCO₃ (lama de cal).',
         formula: 'Ca(OH)₂ + Na₂CO₃ → CaCO₃ + 2NaOH',
@@ -612,7 +741,7 @@
       },
       reator_2: {
         id: 'reator_2', name: 'Reator 2', tag: '23-113', cycle: 'both',
-        shape: 'cylinder', x: 934, y: 522, w: 72, h: 68, fill: 'url(#grad-gray)', stroke: '#cbd5e1', textColor: '#ffffff',
+        shape: 'reactor', x: 934, y: 522, w: 72, h: 68, fill: 'url(#grad-gray)', cap: 'url(#grad-gray-cap)', stroke: '#cbd5e1', textColor: '#ffffff',
         summary: '2º estágio de caustificação em série da Linha 1.',
         details: 'Fornece tempo de residência adicional para aumentar a eficiência de conversão da reação de caustificação (~80-85% de caustificação).',
         formula: 'Ca(OH)₂ + Na₂CO₃ → CaCO₃ + 2NaOH',
@@ -621,7 +750,7 @@
       },
       reator_3: {
         id: 'reator_3', name: 'Reator 3', tag: '23-114', cycle: 'both',
-        shape: 'cylinder', x: 934, y: 612, w: 72, h: 68, fill: 'url(#grad-gray)', stroke: '#cbd5e1', textColor: '#ffffff',
+        shape: 'reactor', x: 934, y: 612, w: 72, h: 68, fill: 'url(#grad-gray)', cap: 'url(#grad-gray-cap)', stroke: '#cbd5e1', textColor: '#ffffff',
         summary: '3º estágio final de caustificação da Linha 1.',
         details: 'Completa a reação de caustificação da linha 1 e descarrega a suspensão (NaOH + CaCO₃) no tanque de Licor Branco Bruto.',
         formula: 'Ca(OH)₂ + Na₂CO₃ → CaCO₃ + 2NaOH',
@@ -630,7 +759,7 @@
       },
       reator_4: {
         id: 'reator_4', name: 'Reator 4', tag: '23-115', cycle: 'both',
-        shape: 'cylinder', x: 1064, y: 432, w: 72, h: 68, fill: 'url(#grad-gray)', stroke: '#cbd5e1', textColor: '#ffffff',
+        shape: 'reactor', x: 1064, y: 432, w: 72, h: 68, fill: 'url(#grad-gray)', cap: 'url(#grad-gray-cap)', stroke: '#cbd5e1', textColor: '#ffffff',
         summary: '1º estágio de caustificação da Linha 2.',
         details: 'Recebe o fluxo do Apagador 2 e promove a reação de caustificação entre o hidróxido de cálcio e o carbonato de sódio.',
         formula: 'Ca(OH)₂ + Na₂CO₃ → CaCO₃ + 2NaOH',
@@ -639,7 +768,7 @@
       },
       reator_5: {
         id: 'reator_5', name: 'Reator 5', tag: '23-116', cycle: 'both',
-        shape: 'cylinder', x: 1064, y: 522, w: 72, h: 68, fill: 'url(#grad-gray)', stroke: '#cbd5e1', textColor: '#ffffff',
+        shape: 'reactor', x: 1064, y: 522, w: 72, h: 68, fill: 'url(#grad-gray)', cap: 'url(#grad-gray-cap)', stroke: '#cbd5e1', textColor: '#ffffff',
         summary: '2º estágio de caustificação da Linha 2.',
         details: 'Finaliza o tempo de residência da linha 2 e envia o licor caustificado contendo lama de cal em suspensão para o tanque de Licor Branco Bruto.',
         formula: 'Ca(OH)₂ + Na₂CO₃ → CaCO₃ + 2NaOH',
@@ -648,7 +777,7 @@
       },
       licor_branco_bruto: {
         id: 'licor_branco_bruto', name: 'Licor Branco Bruto', tag: 'Suspensão NaOH + CaCO₃', cycle: 'both',
-        shape: 'cylinder', x: 862, y: 710, w: 108, h: 86, fill: 'url(#grad-coral)', stroke: '#fed7aa', textColor: '#ffffff',
+        shape: 'cylinder', x: 862, y: 710, w: 108, h: 86, fill: 'url(#grad-coral)', cap: 'url(#grad-coral-cap)', stroke: '#fed7aa', textColor: '#ffffff',
         summary: 'Coleta o licor branco ainda misturado com a lama de cal dos reatores.',
         details: 'Recebe a descarga dos Reatores 3 e 5 e bombeia toda a mistura através da linha principal de retorno até o CD Filtro, onde o licor branco será separado da lama de cal.',
         formula: 'NaOH (líquido) + CaCO₃ (sólido em suspensão)',
@@ -784,11 +913,19 @@
     // =========================================================================
     let state = {
       selectedId: 'cd_filtro',
+      activeTab: 'inspector', // 'inspector' | 'simulator'
       cycleFilter: 'all', // 'all' | 'sodium' | 'calcium'
       flowRunning: true,
       darkMode: true,
       tourActive: false,
       tourStep: 0,
+      // Process Simulator Variables
+      sim: {
+        flowLV: 380,       // Vazão de Licor Verde (m³/h) [150 - 600]
+        kilnTemp: 960,     // Temperatura do Forno de Cal (°C) [750 - 1150]
+        limeDose: 56,      // Dosagem de CaO (kg/m³ LV) [38 - 72]
+        glTemp: 82         // Temp. Licor Verde pós-resfriador (°C) [70 - 96]
+      },
       // Pan & Zoom
       scale: 1,
       tx: 0,
@@ -858,29 +995,22 @@
 
         // Selection highlight ring (hidden by default)
         const ring = document.createElementNS(svgNS, 'rect');
-        ring.setAttribute('x', eq.x - 5);
-        ring.setAttribute('y', eq.y - 5);
-        ring.setAttribute('width', eq.w + 10);
-        ring.setAttribute('height', eq.h + 10);
-        ring.setAttribute('rx', eq.shape === 'badge' ? '22' : '12');
+        ring.setAttribute('x', eq.x - 6);
+        ring.setAttribute('y', eq.y - 6);
+        ring.setAttribute('width', eq.w + 12);
+        ring.setAttribute('height', eq.h + 12);
+        ring.setAttribute('rx', eq.shape === 'badge' ? '22' : '14');
         ring.setAttribute('fill', 'none');
         ring.setAttribute('stroke', '#38bdf8');
         ring.setAttribute('class', 'selected-ring hidden');
         g.appendChild(ring);
 
-        // Equipment Geometry
-        if (eq.shape === 'rect') {
-          const rect = document.createElementNS(svgNS, 'rect');
-          rect.setAttribute('x', eq.x);
-          rect.setAttribute('y', eq.y);
-          rect.setAttribute('width', eq.w);
-          rect.setAttribute('height', eq.h);
-          rect.setAttribute('rx', '8');
-          rect.setAttribute('fill', eq.fill);
-          rect.setAttribute('stroke', eq.stroke);
-          rect.setAttribute('stroke-width', '1.8');
-          g.appendChild(rect);
-        } else if (eq.shape === 'badge') {
+        // 3D Geometry Wrapper with drop shadow
+        const geo = document.createElementNS(svgNS, 'g');
+        geo.setAttribute('filter', 'url(#shadow3d)');
+        const capFill = eq.cap || 'rgba(255,255,255,0.28)';
+
+        if (eq.shape === 'badge') {
           const rect = document.createElementNS(svgNS, 'rect');
           rect.setAttribute('x', eq.x);
           rect.setAttribute('y', eq.y);
@@ -890,56 +1020,298 @@
           rect.setAttribute('fill', eq.fill);
           rect.setAttribute('stroke', eq.stroke);
           rect.setAttribute('stroke-width', '1.8');
-          g.appendChild(rect);
-        } else if (eq.shape === 'cylinder') {
-          const ry = Math.min(10, eq.h * 0.14);
+          geo.appendChild(rect);
+        } else if (eq.shape === 'cylinder' || eq.shape === 'reactor' || eq.shape === 'clarifier') {
+          const ry = Math.min(11, eq.h * 0.14);
+          const topY = eq.y + ry;
+          const botY = eq.y + eq.h - ry;
+
+          // Tank Base Skirt / Rim Shadow
+          const baseRim = document.createElementNS(svgNS, 'ellipse');
+          baseRim.setAttribute('cx', eq.x + eq.w / 2);
+          baseRim.setAttribute('cy', botY + 2);
+          baseRim.setAttribute('rx', eq.w / 2 + 2);
+          baseRim.setAttribute('ry', ry * 0.95);
+          baseRim.setAttribute('fill', 'rgba(15, 23, 42, 0.55)');
+          geo.appendChild(baseRim);
+
+          // Main 3D Cylindrical Body
           const body = document.createElementNS(svgNS, 'path');
-          const d = `M ${eq.x} ${eq.y + ry}
-                     A ${eq.w / 2} ${ry} 0 0 1 ${eq.x + eq.w} ${eq.y + ry}
-                     L ${eq.x + eq.w} ${eq.y + eq.h - ry}
-                     A ${eq.w / 2} ${ry} 0 0 1 ${eq.x} ${eq.y + eq.h - ry} Z`;
+          const d = `M ${eq.x} ${topY}
+                     A ${eq.w / 2} ${ry} 0 0 1 ${eq.x + eq.w} ${topY}
+                     L ${eq.x + eq.w} ${botY}
+                     A ${eq.w / 2} ${ry} 0 0 1 ${eq.x} ${botY} Z`;
           body.setAttribute('d', d);
           body.setAttribute('fill', eq.fill);
           body.setAttribute('stroke', eq.stroke);
-          body.setAttribute('stroke-width', '1.8');
-          g.appendChild(body);
+          body.setAttribute('stroke-width', '1.4');
+          geo.appendChild(body);
 
+          // Horizontal Industrial Weld Seam Line
+          const seamY = eq.y + eq.h * 0.58;
+          const seam = document.createElementNS(svgNS, 'path');
+          seam.setAttribute('d', `M ${eq.x + 1} ${seamY} A ${eq.w / 2} ${ry * 0.65} 0 0 0 ${eq.x + eq.w - 1} ${seamY}`);
+          seam.setAttribute('fill', 'none');
+          seam.setAttribute('stroke', 'rgba(15, 23, 42, 0.22)');
+          seam.setAttribute('stroke-width', '1');
+          geo.appendChild(seam);
+
+          // 3D Domed / Conical Top Cap
+          if (eq.shape === 'clarifier') {
+            // Clarifier slight conical roof + bridge drive
+            const roof = document.createElementNS(svgNS, 'path');
+            roof.setAttribute('d', `M ${eq.x} ${topY} L ${eq.x + eq.w / 2} ${eq.y - 6} L ${eq.x + eq.w} ${topY} A ${eq.w / 2} ${ry} 0 0 1 ${eq.x} ${topY} Z`);
+            roof.setAttribute('fill', capFill);
+            roof.setAttribute('stroke', eq.stroke);
+            roof.setAttribute('stroke-width', '1.2');
+            geo.appendChild(roof);
+
+            // Center Drive Motor Box
+            const drive = document.createElementNS(svgNS, 'rect');
+            drive.setAttribute('x', eq.x + eq.w / 2 - 8);
+            drive.setAttribute('y', eq.y - 13);
+            drive.setAttribute('width', '16');
+            drive.setAttribute('height', '9');
+            drive.setAttribute('rx', '2');
+            drive.setAttribute('fill', 'url(#grad-steel)');
+            drive.setAttribute('stroke', '#cbd5e1');
+            drive.setAttribute('stroke-width', '0.9');
+            geo.appendChild(drive);
+          } else {
+            // Elliptical metallic domed roof
+            const topCap = document.createElementNS(svgNS, 'ellipse');
+            topCap.setAttribute('cx', eq.x + eq.w / 2);
+            topCap.setAttribute('cy', topY);
+            topCap.setAttribute('rx', eq.w / 2);
+            topCap.setAttribute('ry', ry);
+            topCap.setAttribute('fill', capFill);
+            topCap.setAttribute('stroke', eq.stroke);
+            topCap.setAttribute('stroke-width', '1.3');
+            geo.appendChild(topCap);
+
+            // Top Agitator Motor for Reactors / Slakers / Mixers
+            if (eq.shape === 'reactor') {
+              const shaft = document.createElementNS(svgNS, 'rect');
+              shaft.setAttribute('x', eq.x + eq.w / 2 - 2.5);
+              shaft.setAttribute('y', eq.y - 4);
+              shaft.setAttribute('width', '5');
+              shaft.setAttribute('height', '9');
+              shaft.setAttribute('fill', '#94a3b8');
+              geo.appendChild(shaft);
+
+              const motor = document.createElementNS(svgNS, 'rect');
+              motor.setAttribute('x', eq.x + eq.w / 2 - 9);
+              motor.setAttribute('y', eq.y - 13);
+              motor.setAttribute('width', '18');
+              motor.setAttribute('height', '10');
+              motor.setAttribute('rx', '3');
+              motor.setAttribute('fill', 'url(#grad-steel)');
+              motor.setAttribute('stroke', '#e2e8f0');
+              motor.setAttribute('stroke-width', '0.9');
+              geo.appendChild(motor);
+            }
+          }
+
+          // Subtle side level indicator sight-glass
+          const sight = document.createElementNS(svgNS, 'rect');
+          sight.setAttribute('x', eq.x + eq.w - 9);
+          sight.setAttribute('y', topY + 8);
+          sight.setAttribute('width', '3.5');
+          sight.setAttribute('height', Math.max(12, eq.h - ry * 2 - 16));
+          sight.setAttribute('rx', '1.5');
+          sight.setAttribute('fill', 'rgba(15, 23, 42, 0.35)');
+          geo.appendChild(sight);
+
+        } else if (eq.shape === 'silo') {
+          const ry = 10;
+          const topY = eq.y + ry;
+          const hopperY = eq.y + eq.h * 0.68;
+
+          // Structural Steel Support Legs
+          const legL = document.createElementNS(svgNS, 'line');
+          legL.setAttribute('x1', eq.x + 6); legL.setAttribute('y1', hopperY);
+          legL.setAttribute('x2', eq.x + 6); legL.setAttribute('y2', eq.y + eq.h);
+          legL.setAttribute('stroke', '#64748b'); legL.setAttribute('stroke-width', '3.5');
+          geo.appendChild(legL);
+
+          const legR = document.createElementNS(svgNS, 'line');
+          legR.setAttribute('x1', eq.x + eq.w - 6); legR.setAttribute('y1', hopperY);
+          legR.setAttribute('x2', eq.x + eq.w - 6); legR.setAttribute('y2', eq.y + eq.h);
+          legR.setAttribute('stroke', '#475569'); legR.setAttribute('stroke-width', '3.5');
+          geo.appendChild(legR);
+
+          // 3D Cylindrical Upper Body + Conical Hopper
+          const body = document.createElementNS(svgNS, 'path');
+          const d = `M ${eq.x} ${topY}
+                     A ${eq.w / 2} ${ry} 0 0 1 ${eq.x + eq.w} ${topY}
+                     L ${eq.x + eq.w} ${hopperY}
+                     L ${eq.x + eq.w / 2} ${eq.y + eq.h}
+                     L ${eq.x} ${hopperY} Z`;
+          body.setAttribute('d', d);
+          body.setAttribute('fill', eq.fill);
+          body.setAttribute('stroke', eq.stroke);
+          body.setAttribute('stroke-width', '1.6');
+          body.setAttribute('stroke-linejoin', 'round');
+          geo.appendChild(body);
+
+          // Hopper Transition Ring
+          const ringPath = document.createElementNS(svgNS, 'path');
+          ringPath.setAttribute('d', `M ${eq.x} ${hopperY} A ${eq.w / 2} 7 0 0 0 ${eq.x + eq.w} ${hopperY}`);
+          ringPath.setAttribute('fill', 'none');
+          ringPath.setAttribute('stroke', 'rgba(15, 23, 42, 0.32)');
+          ringPath.setAttribute('stroke-width', '1.4');
+          geo.appendChild(ringPath);
+
+          // Top Cap
           const topCap = document.createElementNS(svgNS, 'ellipse');
           topCap.setAttribute('cx', eq.x + eq.w / 2);
-          topCap.setAttribute('cy', eq.y + ry);
+          topCap.setAttribute('cy', topY);
           topCap.setAttribute('rx', eq.w / 2);
           topCap.setAttribute('ry', ry);
-          topCap.setAttribute('fill', 'rgba(255,255,255,0.22)');
+          topCap.setAttribute('fill', capFill);
           topCap.setAttribute('stroke', eq.stroke);
-          topCap.setAttribute('stroke-width', '1.4');
-          g.appendChild(topCap);
-        } else if (eq.shape === 'silo') {
-          const hopperY = eq.y + eq.h * 0.72;
-          const poly = document.createElementNS(svgNS, 'polygon');
-          const pts = `${eq.x},${eq.y} ${eq.x + eq.w},${eq.y} ${eq.x + eq.w},${hopperY} ${eq.x + eq.w / 2},${eq.y + eq.h} ${eq.x},${hopperY}`;
-          poly.setAttribute('points', pts);
-          poly.setAttribute('fill', eq.fill);
-          poly.setAttribute('stroke', eq.stroke);
-          poly.setAttribute('stroke-width', '1.8');
-          poly.setAttribute('stroke-linejoin', 'round');
-          g.appendChild(poly);
+          topCap.setAttribute('stroke-width', '1.3');
+          geo.appendChild(topCap);
+
+        } else if (eq.shape === 'kiln') {
+          // 3D Industrial Rotary Kiln Drum
+          const drumY = eq.y + 8;
+          const drumH = eq.h - 18;
+          const rx = 10;
+
+          // Concrete Support Piers
+          [eq.x + 34, eq.x + eq.w - 44].forEach(px => {
+            const pier = document.createElementNS(svgNS, 'path');
+            pier.setAttribute('d', `M ${px} ${drumY + drumH - 2} L ${px + 12} ${drumY + drumH - 2} L ${px + 16} ${eq.y + eq.h + 2} L ${px - 4} ${eq.y + eq.h + 2} Z`);
+            pier.setAttribute('fill', '#475569');
+            pier.setAttribute('stroke', '#94a3b8');
+            pier.setAttribute('stroke-width', '1');
+            geo.appendChild(pier);
+          });
+
+          // Horizontal Cylindrical Drum
+          const drum = document.createElementNS(svgNS, 'path');
+          drum.setAttribute('id', 'kilnDrumBody');
+          const d = `M ${eq.x + rx} ${drumY}
+                     L ${eq.x + eq.w - rx} ${drumY}
+                     A ${rx} ${drumH / 2} 0 0 1 ${eq.x + eq.w - rx} ${drumY + drumH}
+                     L ${eq.x + rx} ${drumY + drumH}
+                     A ${rx} ${drumH / 2} 0 0 1 ${eq.x + rx} ${drumY} Z`;
+          drum.setAttribute('d', d);
+          drum.setAttribute('fill', eq.fill);
+          drum.setAttribute('stroke', eq.stroke);
+          drum.setAttribute('stroke-width', '1.6');
+          geo.appendChild(drum);
+
+          // Left End Cap Ellipse
+          const leftCap = document.createElementNS(svgNS, 'ellipse');
+          leftCap.setAttribute('cx', eq.x + rx);
+          leftCap.setAttribute('cy', drumY + drumH / 2);
+          leftCap.setAttribute('rx', rx * 0.85);
+          leftCap.setAttribute('ry', drumH / 2);
+          leftCap.setAttribute('fill', '#b45309');
+          leftCap.setAttribute('stroke', '#fef08a');
+          leftCap.setAttribute('stroke-width', '1.2');
+          geo.appendChild(leftCap);
+
+          // Steel Riding Rings (Tires)
+          [eq.x + 36, eq.x + eq.w - 42].forEach(tx => {
+            const tire = document.createElementNS(svgNS, 'rect');
+            tire.setAttribute('x', tx);
+            tire.setAttribute('y', drumY - 3);
+            tire.setAttribute('width', '8');
+            tire.setAttribute('height', drumH + 6);
+            tire.setAttribute('rx', '2');
+            tire.setAttribute('fill', 'url(#grad-steel)');
+            tire.setAttribute('stroke', '#e2e8f0');
+            tire.setAttribute('stroke-width', '0.8');
+            geo.appendChild(tire);
+          });
+
+        } else if (eq.shape === 'filter') {
+          // 3D Industrial Rotary Drum / Pressure Filter Housing
+          const depth = 8;
+          // Top isometric bevel
+          const topFace = document.createElementNS(svgNS, 'polygon');
+          topFace.setAttribute('points', `${eq.x},${eq.y + 8} ${eq.x + depth},${eq.y} ${eq.x + eq.w},${eq.y} ${eq.x + eq.w - depth},${eq.y + 8}`);
+          topFace.setAttribute('fill', capFill);
+          topFace.setAttribute('stroke', eq.stroke);
+          topFace.setAttribute('stroke-width', '1.2');
+          geo.appendChild(topFace);
+
+          // Right side 3D face
+          const rightFace = document.createElementNS(svgNS, 'polygon');
+          rightFace.setAttribute('points', `${eq.x + eq.w - depth},${eq.y + 8} ${eq.x + eq.w},${eq.y} ${eq.x + eq.w},${eq.y + eq.h - 8} ${eq.x + eq.w - depth},${eq.y + eq.h}`);
+          rightFace.setAttribute('fill', 'rgba(15, 23, 42, 0.35)');
+          rightFace.setAttribute('stroke', eq.stroke);
+          rightFace.setAttribute('stroke-width', '1.2');
+          geo.appendChild(rightFace);
+
+          // Front 3D body
+          const front = document.createElementNS(svgNS, 'rect');
+          front.setAttribute('x', eq.x);
+          front.setAttribute('y', eq.y + 8);
+          front.setAttribute('width', eq.w - depth);
+          front.setAttribute('height', eq.h - 8);
+          front.setAttribute('rx', '4');
+          front.setAttribute('fill', eq.fill);
+          front.setAttribute('stroke', eq.stroke);
+          front.setAttribute('stroke-width', '1.5');
+          geo.appendChild(front);
+
+          // Internal drum arc detail
+          const drumArc = document.createElementNS(svgNS, 'path');
+          drumArc.setAttribute('d', `M ${eq.x + 12} ${eq.y + 14} Q ${(eq.x + eq.x + eq.w - depth) / 2} ${eq.y + 2} ${eq.x + eq.w - depth - 12} ${eq.y + 14}`);
+          drumArc.setAttribute('fill', 'none');
+          drumArc.setAttribute('stroke', 'rgba(255,255,255,0.45)');
+          drumArc.setAttribute('stroke-width', '1.4');
+          geo.appendChild(drumArc);
+
+        } else if (eq.shape === 'vessel') {
+          // 3D Pressurized Industrial Vessel (Digestor)
+          const r = 14;
+          const body = document.createElementNS(svgNS, 'rect');
+          body.setAttribute('x', eq.x);
+          body.setAttribute('y', eq.y);
+          body.setAttribute('width', eq.w);
+          body.setAttribute('height', eq.h);
+          body.setAttribute('rx', r);
+          body.setAttribute('fill', eq.fill);
+          body.setAttribute('stroke', eq.stroke);
+          body.setAttribute('stroke-width', '1.8');
+          geo.appendChild(body);
+
+          // Specular horizontal band
+          const sheen = document.createElementNS(svgNS, 'rect');
+          sheen.setAttribute('x', eq.x + 10);
+          sheen.setAttribute('y', eq.y + 5);
+          sheen.setAttribute('width', eq.w - 20);
+          sheen.setAttribute('height', '6');
+          sheen.setAttribute('rx', '3');
+          sheen.setAttribute('fill', 'rgba(255,255,255,0.32)');
+          geo.appendChild(sheen);
         }
 
-        // Equipment Labels (Wrapped cleanly)
-        const cx = eq.x + eq.w / 2;
-        const cy = eq.shape === 'silo' ? eq.y + eq.h * 0.42 : eq.y + eq.h / 2;
+        g.appendChild(geo);
+
+        // Equipment Labels (Wrapped cleanly with subtle contrast)
+        const cx = eq.shape === 'filter' ? eq.x + (eq.w - 8) / 2 : eq.x + eq.w / 2;
+        const cy = eq.shape === 'silo' ? eq.y + eq.h * 0.42 : (eq.shape === 'kiln' ? eq.y + eq.h * 0.48 : eq.y + eq.h / 2 + 2);
         const lines = wrapLabel(eq.name, eq.w > 110 ? 18 : 13);
 
         const textEl = document.createElementNS(svgNS, 'text');
         textEl.setAttribute('x', cx);
         textEl.setAttribute('text-anchor', 'middle');
         textEl.setAttribute('fill', eq.textColor);
-        textEl.setAttribute('font-weight', '700');
-        textEl.setAttribute('font-size', eq.w < 80 ? '10.5' : '11.5');
+        textEl.setAttribute('font-weight', '800');
+        textEl.setAttribute('font-size', eq.w < 80 ? '10.2' : '11.2');
+        if (eq.textColor === '#ffffff') {
+          textEl.setAttribute('style', 'text-shadow: 0 1px 3px rgba(0,0,0,0.65);');
+        }
 
         const showTag = eq.tag && eq.shape !== 'badge' && eq.tag !== 'Destino Final' && eq.tag !== 'Calcinação' && eq.tag !== 'Separação LB / Lama' && eq.tag !== 'Controle Térmico' && eq.tag !== 'Extinção da Cal' && eq.tag !== 'Classificador "Jacaré"' && eq.tag !== 'Óxido de Cálcio' && eq.tag !== 'Suspensão NaOH + CaCO₃' && eq.tag !== 'Estabilização';
         const totalLines = lines.length + (showTag ? 1 : 0);
-        const lineHeight = 13.5;
+        const lineHeight = 13;
         let startY = cy - ((totalLines - 1) * lineHeight) / 2 + 4;
 
         lines.forEach((line, idx) => {
@@ -954,15 +1326,47 @@
           const tagSpan = document.createElementNS(svgNS, 'tspan');
           tagSpan.setAttribute('x', cx);
           tagSpan.setAttribute('y', startY + lines.length * lineHeight + 1);
-          tagSpan.setAttribute('font-size', '9.5');
-          tagSpan.setAttribute('font-weight', '600');
-          tagSpan.setAttribute('opacity', '0.82');
+          tagSpan.setAttribute('font-size', '9.2');
+          tagSpan.setAttribute('font-weight', '700');
+          tagSpan.setAttribute('opacity', '0.88');
           tagSpan.setAttribute('class', 'font-mono-tech');
           tagSpan.textContent = eq.tag;
           textEl.appendChild(tagSpan);
         }
 
         g.appendChild(textEl);
+
+        // Live Telemetry Pill on Key Equipment
+        if (['forno_cal', 'resfriador_lv', 'apagador_1', 'reator_3', 'licor_branco_a'].includes(eq.id)) {
+          const pillW = 76;
+          const pillX = eq.x + eq.w / 2 - pillW / 2;
+          const pillY = eq.y + eq.h + 5;
+
+          const pillBg = document.createElementNS(svgNS, 'rect');
+          pillBg.setAttribute('id', `tele-bg-${eq.id}`);
+          pillBg.setAttribute('x', pillX);
+          pillBg.setAttribute('y', pillY);
+          pillBg.setAttribute('width', pillW);
+          pillBg.setAttribute('height', '18');
+          pillBg.setAttribute('rx', '9');
+          pillBg.setAttribute('fill', '#0f172a');
+          pillBg.setAttribute('stroke', '#38bdf8');
+          pillBg.setAttribute('stroke-width', '1.1');
+          g.appendChild(pillBg);
+
+          const pillText = document.createElementNS(svgNS, 'text');
+          pillText.setAttribute('id', `tele-txt-${eq.id}`);
+          pillText.setAttribute('x', eq.x + eq.w / 2);
+          pillText.setAttribute('y', pillY + 12.2);
+          pillText.setAttribute('text-anchor', 'middle');
+          pillText.setAttribute('fill', '#7dd3fc');
+          pillText.setAttribute('font-size', '9.5');
+          pillText.setAttribute('font-weight', '700');
+          pillText.setAttribute('class', 'font-mono-tech');
+          pillText.textContent = '--';
+          g.appendChild(pillText);
+        }
+
         layer.appendChild(g);
       });
     }
@@ -992,12 +1396,270 @@
       updateVisualHighlights();
       renderInspector(EQUIPMENT[id]);
 
+      if (state.activeTab !== 'inspector') {
+        switchSidebarTab('inspector');
+      }
+
       // Sync quick jump dropdown
       const qj = document.getElementById('quickJump');
       if (qj) qj.value = id;
 
       if (openMobileDrawer && window.innerWidth < 640) {
         document.getElementById('inspectorPanel').classList.remove('translate-x-full');
+      }
+    }
+
+    function switchSidebarTab(tab) {
+      state.activeTab = tab;
+      const inspEl = document.getElementById('inspectorContent');
+      const simEl = document.getElementById('simulatorContent');
+      const btnInsp = document.getElementById('tabBtnInspector');
+      const btnSim = document.getElementById('tabBtnSimulator');
+
+      if (tab === 'simulator') {
+        inspEl.classList.add('hidden');
+        simEl.classList.remove('hidden');
+        btnSim.className = 'flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-xs font-bold transition-all bg-sky-500 text-white shadow';
+        btnInsp.className = 'flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white';
+        renderSimulator();
+      } else {
+        simEl.classList.add('hidden');
+        inspEl.classList.remove('hidden');
+        btnInsp.className = 'flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-xs font-bold transition-all bg-sky-500 text-white shadow';
+        btnSim.className = 'flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white';
+      }
+    }
+
+    function openSimulator() {
+      switchSidebarTab('simulator');
+      if (window.innerWidth < 640) {
+        document.getElementById('inspectorPanel').classList.remove('translate-x-full');
+      }
+    }
+
+    // =========================================================================
+    // 6B. PROCESS VARIABLES SIMULATOR ENGINE
+    // =========================================================================
+    function calculateSimulation() {
+      const { flowLV, kilnTemp, limeDose, glTemp } = state.sim;
+
+      // 1. Calcination efficiency & CaO availability (optimal around 940 - 1020°C)
+      let calcEff = 94;
+      let residualCaCO3 = 2.0;
+      let overburnPenalty = 0;
+
+      if (kilnTemp < 920) {
+        const drop = (920 - kilnTemp) * 0.14;
+        calcEff = Math.max(58, 94 - drop);
+        residualCaCO3 = Math.min(28, 2.0 + (920 - kilnTemp) * 0.11);
+      } else if (kilnTemp > 1030) {
+        overburnPenalty = (kilnTemp - 1030) * 0.08;
+        calcEff = Math.max(78, 96 - overburnPenalty);
+        residualCaCO3 = Math.max(0.5, 2.0 - (kilnTemp - 1030) * 0.01);
+      } else {
+        calcEff = 94 + Math.sin(((kilnTemp - 920) / 110) * Math.PI) * 3.2;
+        residualCaCO3 = 1.6;
+      }
+
+      // 2. Effective active CaO reactivity & Slaker temperature (exothermic ΔT ~ 16-24°C)
+      const effectiveCaO = limeDose * (calcEff / 100);
+      const slakerTemp = glTemp + (effectiveCaO * 0.34);
+
+      // 3. Caustification Efficiency (%) — peaks around 81-84%, drops if low CaO or high flow (less residence time)
+      const flowFactor = Math.max(-4.5, Math.min(2.5, (380 - flowLV) * 0.015));
+      const doseEfficiency = 83.5 - Math.abs(effectiveCaO - 54) * 0.45 - (overburnPenalty * 0.5);
+      const caustEff = Math.max(56, Math.min(86.5, doseEfficiency + flowFactor));
+
+      // 4. White Liquor active alkali (NaOH g/L) & White Liquor Output (m³/h)
+      const naohConc = (caustEff / 82) * 102;
+      const whiteLiquorFlow = flowLV * 0.96;
+
+      // 5. Lime Mud generation (t/h) & Grits rate (%)
+      const mudFlow = (flowLV * (limeDose / 1000) * 1.78).toFixed(1);
+      const gritsPct = Math.max(0.8, 1.4 + (kilnTemp > 1030 ? (kilnTemp - 1030) * 0.045 : 0) + (limeDose > 62 ? (limeDose - 62) * 0.12 : 0));
+
+      // 6. Operational Alerts
+      const alerts = [];
+      if (kilnTemp < 870) {
+        alerts.push({ level: 'warn', text: 'Subcalcinação no Forno de Cal: alto teor de CaCO₃ residual reduz a reatividade do CaO.' });
+      }
+      if (kilnTemp > 1045) {
+        alerts.push({ level: 'danger', text: 'Superqueima no Forno de Cal: sinterização da cal aumenta a formação de Grits e reduz eficiência.' });
+      }
+      if (slakerTemp >= 101) {
+        alerts.push({ level: 'danger', text: `Risco de ebulição nos Apagadores (${slakerTemp.toFixed(1)}°C)! Reduza a temp. no Resfriador de Licor Verde.` });
+      }
+      if (limeDose > 63 && calcEff > 85) {
+        alerts.push({ level: 'warn', text: 'Excesso de Cal (Overliming): pode causar entupimento e baixa filtrabilidade no CD Filtro.' });
+      }
+      if (flowLV > 510) {
+        alerts.push({ level: 'warn', text: 'Vazão elevada: menor tempo de residência nos Reatores 1–5 reduz a conversão de caustificação.' });
+      }
+      if (alerts.length === 0) {
+        alerts.push({ level: 'ok', text: 'Planta operando dentro da faixa nominal de segurança e eficiência.' });
+      }
+
+      return {
+        calcEff, residualCaCO3, slakerTemp, caustEff,
+        naohConc, whiteLiquorFlow, mudFlow, gritsPct, alerts
+      };
+    }
+
+    function renderSimulator() {
+      const container = document.getElementById('simulatorContent');
+      if (!container) return;
+      const s = state.sim;
+      const res = calculateSimulation();
+
+      const alertsHtml = res.alerts.map(a => {
+        const cls = a.level === 'danger'
+          ? 'bg-rose-500/15 border-rose-500/40 text-rose-200'
+          : a.level === 'warn'
+          ? 'bg-amber-500/15 border-amber-500/40 text-amber-200'
+          : 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200';
+        const icon = a.level === 'danger' ? '🚨' : a.level === 'warn' ? '⚠️' : '✅';
+        return `<div class="p-2.5 rounded-xl border text-xs leading-relaxed flex items-start gap-2 ${cls}">
+          <span class="shrink-0">${icon}</span><span>${a.text}</span>
+        </div>`;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <!-- Presets -->
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Cenários Rápidos</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button onclick="applySimPreset('nominal')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-emerald-500/20 hover:text-emerald-300 border border-slate-700 transition">✅ Nominal</button>
+              <button onclick="applySimPreset('high_load')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-sky-500/20 hover:text-sky-300 border border-slate-700 transition">⚡ Alta Produção</button>
+              <button onclick="applySimPreset('overburn')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-rose-500/20 hover:text-rose-300 border border-slate-700 transition">🔥 Superqueima</button>
+              <button onclick="applySimPreset('underburn')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-amber-500/20 hover:text-amber-300 border border-slate-700 transition">❄️ Subcalcinação</button>
+            </div>
+          </div>
+
+          <!-- Sliders -->
+          <div class="p-3.5 rounded-2xl bg-slate-800/55 border border-slate-700/70 space-y-3.5">
+            <!-- Flow LV -->
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <span class="font-semibold text-slate-200">Vazão Licor Verde</span>
+                <span class="font-mono-tech font-bold text-emerald-400">${s.flowLV} m³/h</span>
+              </div>
+              <input type="range" min="150" max="600" step="10" value="${s.flowLV}" oninput="updateSimParam('flowLV', this.value)" class="sim-slider" />
+            </div>
+
+            <!-- Kiln Temp -->
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <span class="font-semibold text-slate-200">Temperatura Forno de Cal</span>
+                <span class="font-mono-tech font-bold ${s.kilnTemp > 1045 ? 'text-rose-400' : s.kilnTemp < 870 ? 'text-amber-400' : 'text-amber-300'}">${s.kilnTemp} °C</span>
+              </div>
+              <input type="range" min="750" max="1150" step="10" value="${s.kilnTemp}" oninput="updateSimParam('kilnTemp', this.value)" class="sim-slider" />
+            </div>
+
+            <!-- Lime Dose -->
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <span class="font-semibold text-slate-200">Dosagem de Cal (CaO)</span>
+                <span class="font-mono-tech font-bold text-sky-400">${s.limeDose} kg/m³</span>
+              </div>
+              <input type="range" min="38" max="72" step="1" value="${s.limeDose}" oninput="updateSimParam('limeDose', this.value)" class="sim-slider" />
+            </div>
+
+            <!-- Green Liquor Temp -->
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <span class="font-semibold text-slate-200">Temp. Licor Verde (Resfriador)</span>
+                <span class="font-mono-tech font-bold ${res.slakerTemp >= 101 ? 'text-rose-400' : 'text-teal-300'}">${s.glTemp} °C</span>
+              </div>
+              <input type="range" min="70" max="96" step="1" value="${s.glTemp}" oninput="updateSimParam('glTemp', this.value)" class="sim-slider" />
+            </div>
+          </div>
+
+          <!-- Real-Time KPIs -->
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700/70">
+              <div class="text-[10px] uppercase font-bold text-slate-400">Eficiência Caustif.</div>
+              <div class="font-mono-tech text-lg font-extrabold ${res.caustEff >= 79 ? 'text-emerald-400' : 'text-amber-400'}">${res.caustEff.toFixed(1)}%</div>
+              <div class="text-[10px] text-slate-400">Meta: 80–84%</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700/70">
+              <div class="text-[10px] uppercase font-bold text-slate-400">Calcinação (CaO)</div>
+              <div class="font-mono-tech text-lg font-extrabold ${res.calcEff >= 90 ? 'text-amber-300' : 'text-rose-400'}">${res.calcEff.toFixed(1)}%</div>
+              <div class="text-[10px] text-slate-400">CaCO₃ res.: ${res.residualCaCO3.toFixed(1)}%</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700/70">
+              <div class="text-[10px] uppercase font-bold text-slate-400">Temp. Apagadores</div>
+              <div class="font-mono-tech text-lg font-extrabold ${res.slakerTemp >= 101 ? 'text-rose-400' : 'text-sky-300'}">${res.slakerTemp.toFixed(1)}°C</div>
+              <div class="text-[10px] text-slate-400">Limite ebulição: 101°C</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700/70">
+              <div class="text-[10px] uppercase font-bold text-slate-400">Licor Branco (NaOH)</div>
+              <div class="font-mono-tech text-lg font-extrabold text-yellow-300">${res.naohConc.toFixed(0)} g/L</div>
+              <div class="text-[10px] text-slate-400">${res.whiteLiquorFlow.toFixed(0)} m³/h • Lama: ${res.mudFlow} t/h</div>
+            </div>
+          </div>
+
+          <!-- Grits indicator -->
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-800/40 border border-slate-800 text-xs">
+            <span class="text-slate-400">Descarte estimado de Grits:</span>
+            <span class="font-mono-tech font-bold ${res.gritsPct > 3.5 ? 'text-rose-400' : 'text-slate-200'}">${res.gritsPct.toFixed(1)}% da cal</span>
+          </div>
+
+          <!-- Operational Diagnostics -->
+          <div class="space-y-2">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Diagnóstico Operacional</div>
+            ${alertsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function updateSimParam(key, val) {
+      state.sim[key] = Number(val);
+      renderSimulator();
+      updateLiveTelemetry();
+    }
+
+    function applySimPreset(preset) {
+      const presets = {
+        nominal:   { flowLV: 380, kilnTemp: 960,  limeDose: 56, glTemp: 82 },
+        high_load: { flowLV: 540, kilnTemp: 990,  limeDose: 58, glTemp: 84 },
+        overburn:  { flowLV: 380, kilnTemp: 1110, limeDose: 58, glTemp: 82 },
+        underburn: { flowLV: 380, kilnTemp: 820,  limeDose: 54, glTemp: 80 }
+      };
+      if (presets[preset]) {
+        state.sim = { ...presets[preset] };
+        renderSimulator();
+        updateLiveTelemetry();
+      }
+    }
+
+    function updateLiveTelemetry() {
+      const res = calculateSimulation();
+      const s = state.sim;
+
+      // 1. Dynamically scale pipe flow animation speed based on Green Liquor flow
+      const duration = Math.max(0.45, Math.min(2.4, 460 / s.flowLV));
+      document.getElementById('processSvg').style.setProperty('--flow-duration', `${duration.toFixed(2)}s`);
+
+      // 2. Update Live Telemetry Pills on SVG
+      const setTele = (id, text, strokeColor) => {
+        const txt = document.getElementById(`tele-txt-${id}`);
+        const bg = document.getElementById(`tele-bg-${id}`);
+        if (txt) txt.textContent = text;
+        if (bg && strokeColor) bg.setAttribute('stroke', strokeColor);
+      };
+
+      setTele('forno_cal', `${s.kilnTemp}°C`, s.kilnTemp > 1045 ? '#fb7185' : s.kilnTemp < 870 ? '#fbbf24' : '#fde047');
+      setTele('resfriador_lv', `${s.flowLV} m³/h`, '#34d399');
+      setTele('apagador_1', `${res.slakerTemp.toFixed(0)}°C`, res.slakerTemp >= 101 ? '#fb7185' : '#38bdf8');
+      setTele('reator_3', `Caust ${res.caustEff.toFixed(0)}%`, res.caustEff >= 79 ? '#34d399' : '#fbbf24');
+      setTele('licor_branco_a', `${res.naohConc.toFixed(0)} g/L`, '#fde047');
+
+      // 3. Visual thermal feedback on Forno de Cal drum
+      const kilnDrum = document.getElementById('kilnDrumBody');
+      if (kilnDrum) {
+        kilnDrum.classList.toggle('kiln-overheat', s.kilnTemp > 1045);
       }
     }
 
@@ -1347,6 +2009,7 @@
         populateQuickJump();
         setupPanZoom();
         selectEquipment('cd_filtro', false);
+        updateLiveTelemetry();
       } catch (err) {
         console.error('Erro ao inicializar o diagrama interativo:', err);
       }
@@ -1354,3 +2017,4 @@
   </script>
 </body>
 </html>
+```
