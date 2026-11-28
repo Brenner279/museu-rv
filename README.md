@@ -1,48 +1,60 @@
 # Museu em VR 360°
 
-Galeria de arte educativa em 3D, construída com Three.js, com navegação por teclado, toque, seleção pelo olhar, narração em português e suporte experimental a WebXR.
+Galeria educativa em 3D construída com Three.js. Inclui quatro obras ilustradas proceduralmente, placas de identificação, visita guiada, narração em português, seleção por olhar, navegação por teclado/toque e suporte WebXR em dispositivos compatíveis.
 
 ## Acessar
 
-Depois de publicar pelo GitHub Pages, abra:
+Depois da publicação pelo GitHub Pages:
 
 https://brenner279.github.io/museu-rv/
 
 ## Executar localmente
 
-O projeto precisa ser servido por HTTP/HTTPS (não abra o HTML diretamente por `file://`, pois Service Worker e WebXR exigem um contexto seguro).
-
-Com Python instalado:
+O projeto deve ser servido por HTTP ou HTTPS. Não abra o HTML diretamente por `file://`, pois Service Worker e WebXR exigem contexto seguro.
 
 ```bash
 python -m http.server 8000
 ```
 
-Acesse `http://localhost:8000`.
+Acesse http://localhost:8000.
 
 ## Controles
 
 - Computador: arraste para olhar ao redor; use WASD ou as setas para caminhar.
-- Celular/tablet: arraste o dedo para girar e use o botão de caminhada.
+- Celular/tablet: arraste para girar e use o botão de caminhada.
 - Obras: clique em um quadro ou mantenha o retículo central sobre ele.
-- Hotspots: mantenha o retículo sobre os círculos azuis para deslocar-se.
-- VR: use o botão **Entrar VR** em um navegador e dispositivo compatíveis com WebXR, servidos por HTTPS.
+- Hotspots: mire nos círculos azuis do chão para deslocar-se.
+- VR: use **Entrar VR** em navegador e equipamento compatíveis com WebXR, com o site publicado em HTTPS.
 
 ## Uso offline
 
-Na primeira abertura, conecte-se à internet e aguarde o carregamento completo e o registro do Service Worker. O aplicativo armazena o HTML, Three.js, ícone, manifesto e o script de estilos do Tailwind em cache. Depois disso, a galeria pode ser aberta novamente sem conexão, desde que o navegador não tenha apagado os dados do site.
+O aplicativo utiliza Three.js local em `vendor/three.min.js` e um Service Worker que armazena o núcleo do projeto em cache. A primeira abertura deve ocorrer com internet para que o navegador baixe os arquivos e registre o Service Worker.
 
-Para preparar um Chromebook antes da feira:
-1. Abra o endereço do GitHub Pages enquanto estiver conectado.
-2. Aguarde alguns segundos e recarregue a página.
-3. Abra novamente uma vez para confirmar o carregamento.
-4. Desative a internet e teste a navegação.
+1. Abra o endereço do GitHub Pages com internet.
+2. Aguarde o carregamento completo e o registro do Service Worker.
+3. Recarregue a página e abra-a novamente.
+4. Desative a internet e teste a galeria.
 
-## Compatibilidade WebXR
+O cache offline depende de o navegador manter os dados do site. O CSS utilitário do Tailwind ainda é carregado pelo Play CDN e armazenado em cache na primeira visita; portanto, a primeira instalação visual completa requer conexão. Se a CDN não puder ser armazenada, a cena 3D e os estilos próprios continuam no HTML, mas parte da apresentação visual pode ficar sem os estilos utilitários.
 
-O modo VR depende de suporte a WebXR no navegador, hardware compatível, permissões e HTTPS. Em navegadores sem WebXR, o modo 3D convencional continua disponível. O modo VR usa seleção pelo olhar e apresenta a narração por voz; os painéis HTML de controle permanecem disponíveis no modo convencional. A narração depende da Web Speech API e de uma voz instalada no dispositivo; sem voz disponível, as legendas continuam sendo exibidas no modo convencional.
+## Compatibilidade VR
 
-## Créditos e licenças
+O modo imersivo usa WebXR `immersive-vr`. Sua disponibilidade depende do navegador, dispositivo/headset, permissões e HTTPS. Em dispositivos sem WebXR, o modo 3D convencional continua disponível. O modo VR usa a orientação da cabeça e seleção por olhar. A narração usa Web Speech API e depende de uma voz em português instalada no dispositivo.
 
-- Three.js r128: MIT License. O arquivo local em `vendor/three.min.js` conserva o cabeçalho de licença original.
-- As pinturas exibidas nesta versão são ilustrações procedurais feitas em Canvas, e não fotografias ou arquivos digitais dos originais. Para uma exposição com reproduções fiéis, substitua-as por imagens de domínio público/licenciadas e inclua os arquivos no cache local. Para exposições públicas, verifique a procedência e as condições de uso de cada imagem.
+## Obras e direitos de uso
+
+As quatro imagens exibidas nesta versão são ilustrações procedurais desenhadas em Canvas, não reproduções fotográficas fiéis dos quadros originais. Os nomes, artistas e datas são apresentados como conteúdo educativo. Para uma exposição com reproduções fiéis, adicione arquivos de obras em domínio público ou com licença compatível, registre a origem e inclua-os no cache offline.
+
+## Arquivos principais
+
+- `index.html`: interface, cena 3D, navegação e narração.
+- `vendor/three.min.js`: Three.js local.
+- `service-worker.js`: cache offline versionado.
+- `manifest.webmanifest`: configuração PWA.
+- `icons/icon.svg`: ícone do aplicativo.
+
+## Limitações conhecidas
+
+- O modo VR só pode ser validado em um headset/navegador WebXR real; não é possível garantir compatibilidade universal por teste estático.
+- A narração por voz depende das vozes fornecidas pelo sistema operacional/navegador.
+- As pinturas ainda são representações procedurais; não devem ser apresentadas como imagens originais.
