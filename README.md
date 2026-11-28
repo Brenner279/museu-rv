@@ -40,9 +40,9 @@ Para preparar um Chromebook antes da feira:
 
 ## Compatibilidade WebXR
 
-O modo VR depende de suporte a WebXR no navegador, hardware compatível, permissões e HTTPS. Em navegadores sem WebXR, o modo 3D convencional continua disponível. O modo VR usa seleção pelo olhar e apresenta a narração por voz; os painéis HTML de controle permanecem disponíveis no modo convencional.
+O modo VR depende de suporte a WebXR no navegador, hardware compatível, permissões e HTTPS. Em navegadores sem WebXR, o modo 3D convencional continua disponível. O modo VR usa seleção pelo olhar e apresenta a narração por voz; os painéis HTML de controle permanecem disponíveis no modo convencional. A narração depende da Web Speech API e de uma voz instalada no dispositivo; sem voz disponível, as legendas continuam sendo exibidas no modo convencional.
 
 ## Créditos e licenças
 
 - Three.js r128: MIT License. O arquivo local em `vendor/three.min.js` conserva o cabeçalho de licença original.
-- O ambiente e as ilustrações procedurais são recursos educativos demonstrativos. Para exposições públicas, verifique a procedência e as condições de uso de imagens de obras de arte.
+- As pinturas exibidas nesta versão são ilustrações procedurais feitas em Canvas, e não fotografias ou arquivos digitais dos originais. Para uma exposição com reproduções fiéis, substitua-as por imagens de domínio público/licenciadas e inclua os arquivos no cache local. Para exposições públicas, verifique a procedência e as condições de uso de cada imagem.
