@@ -573,6 +573,7 @@
             gazeTargetHotspot: null,
             gazeLatchedArt: null,
             gazeLatchedHotspot: null,
+            gazeReticle3D: null,
             gazeStartTime: 0,
             gazeDurationMs: 1500,
             gazeCooldownUntil: 0,
@@ -1237,6 +1238,30 @@
             state.camera.position.copy(state.camPos);
             state.camera.rotation.order = 'YXZ';
 
+            // Retículo 3D preso à câmera: permanece visível no centro da visão do headset.
+            state.gazeReticle3D = new THREE.Group();
+            const reticleMaterial = new THREE.MeshBasicMaterial({
+                color: 0x7dd3fc,
+                transparent: true,
+                opacity: 0.9,
+                side: THREE.DoubleSide,
+                depthTest: false
+            });
+            const reticleRing = new THREE.Mesh(
+                new THREE.TorusGeometry(0.026, 0.003, 8, 32),
+                reticleMaterial
+            );
+            reticleRing.position.z = -1.7;
+            const reticleDot = new THREE.Mesh(
+                new THREE.SphereGeometry(0.0045, 12, 12),
+                new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false })
+            );
+            reticleDot.position.z = -1.7;
+            state.gazeReticle3D.add(reticleRing, reticleDot);
+            state.gazeReticle3D.visible = false;
+            state.camera.add(state.gazeReticle3D);
+            state.scene.add(state.camera);
+
             state.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
             state.renderer.xr.enabled = true;
             state.renderer.xr.setReferenceSpaceType('local-floor');
@@ -1768,6 +1793,7 @@
             if (!art) return;
 
             state.currentTourIndex = index;
+            state.gazeLatchedArt = index;
 
             if (state.renderer.xr.isPresenting) {
                 state.activeArtworkIndex = -1;
@@ -2193,6 +2219,11 @@
             state.hotspotMeshes.forEach((mesh) => mesh.scale.set(pulse, pulse, 1));
 
             updateGazeSelection(now);
+            if (state.gazeReticle3D) {
+                state.gazeReticle3D.visible = state.renderer.xr.isPresenting;
+                const reticlePulse = 1 + Math.sin(now * 0.006) * 0.035;
+                state.gazeReticle3D.scale.setScalar(reticlePulse);
+            }
             state.renderer.render(state.scene, state.camera);
 
             if (state.activeArtworkIndex >= 0) renderArtworkVideoFrame(now);
