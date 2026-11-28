@@ -6,7 +6,7 @@ const CORE_ASSETS = [
   './manifest.webmanifest',
   './icons/icon.svg'
 ];
-const TAILWIND_CDN = 'https://cdn.tailwindcss.com';
+const TAILWIND_CDN = 'https://cdn.tailwindcss.com/';
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
