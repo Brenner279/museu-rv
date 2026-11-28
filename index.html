@@ -2,19 +2,18 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0b1020">
+    <meta name="description" content="Explore obras de arte em uma galeria 3D interativa, com navegação por olhar e realidade virtual.">
     <title>Museu em VR 360° — Explore a Arte em Realidade Virtual</title>
+    <link rel="manifest" href="./manifest.webmanifest">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Three.js r128 -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <!-- Google Fonts: Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <script src="./vendor/three.min.js"></script>
     <style>
         * {
             box-sizing: border-box;
-            user-select: none;
-            -webkit-user-select: none;
             -webkit-tap-highlight-color: transparent;
         }
 
@@ -24,7 +23,7 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
-            font-family: 'Inter', sans-serif;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             background-color: #0b1020;
             color: #ffffff;
         }
@@ -71,6 +70,12 @@
 
         .vr-circle-btn:active {
             transform: scale(0.95);
+        }
+
+        .vr-circle-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            filter: saturate(0.5);
         }
 
         .vr-title-accent {
@@ -210,13 +215,13 @@
         <!-- Setas Laterais de Navegação Rápida (< e >) -->
         <div class="flex items-center justify-between w-full px-0.5 sm:px-2 my-auto">
             <button id="btn-prev-view" title="Ir para a obra anterior"
-                    class="pointer-events-auto vr-circle-btn w-11 h-11 sm:w-13 sm:h-13 rounded-full flex items-center justify-center text-white focus:outline-none">
+                    class="pointer-events-auto vr-circle-btn w-11 h-11 sm:w-16 sm:h-16 rounded-full flex items-center justify-center text-white focus:outline-none">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
                 </svg>
             </button>
             <button id="btn-next-view" title="Ir para a próxima obra"
-                    class="pointer-events-auto vr-circle-btn w-11 h-11 sm:w-13 sm:h-13 rounded-full flex items-center justify-center text-white focus:outline-none">
+                    class="pointer-events-auto vr-circle-btn w-11 h-11 sm:w-16 sm:h-16 rounded-full flex items-center justify-center text-white focus:outline-none">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
                 </svg>
@@ -255,28 +260,36 @@
                     <span class="text-[9px] font-semibold">Andar</span>
                 </button>
 
-                <button id="btn-home" class="vr-circle-btn w-13 h-13 sm:w-16 sm:h-16 rounded-full flex flex-col items-center justify-center text-white p-2">
+                <button id="btn-home" class="vr-circle-btn w-14 h-14 sm:w-16 sm:h-16 rounded-full flex flex-col items-center justify-center text-white p-2">
                     <svg class="w-5 h-5 sm:w-6 sm:h-6 mb-0.5" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
                     </svg>
                     <span class="text-[10px] sm:text-[11px] font-bold">Início</span>
                 </button>
 
-                <button id="btn-map" class="vr-circle-btn w-13 h-13 sm:w-16 sm:h-16 rounded-full flex flex-col items-center justify-center text-white p-2">
+                <button id="btn-vr" title="Entrar no modo de realidade virtual" class="vr-circle-btn w-14 h-14 sm:w-16 sm:h-16 rounded-full flex flex-col items-center justify-center text-white p-2" disabled>
+                    <svg class="w-5 h-5 sm:w-6 sm:h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9.5A2.5 2.5 0 015.5 7h13A2.5 2.5 0 0121 9.5v5a2.5 2.5 0 01-2.5 2.5h-2.1a2 2 0 01-1.7-.95l-1-1.55a2 2 0 00-3.4 0l-1 1.55a2 2 0 01-1.7.95H5.5A2.5 2.5 0 013 14.5z"/>
+                        <circle cx="7.5" cy="11" r="1"/><circle cx="16.5" cy="11" r="1"/>
+                    </svg>
+                    <span id="btn-vr-label" class="text-[10px] sm:text-[11px] font-bold">VR</span>
+                </button>
+
+                <button id="btn-map" class="vr-circle-btn w-14 h-14 sm:w-16 sm:h-16 rounded-full flex flex-col items-center justify-center text-white p-2">
                     <svg class="w-5 h-5 sm:w-6 sm:h-6 mb-0.5" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z"/>
                     </svg>
                     <span class="text-[10px] sm:text-[11px] font-bold">Mapa</span>
                 </button>
 
-                <button id="btn-info" class="vr-circle-btn w-13 h-13 sm:w-16 sm:h-16 rounded-full flex flex-col items-center justify-center text-white p-2">
+                <button id="btn-info" class="vr-circle-btn w-14 h-14 sm:w-16 sm:h-16 rounded-full flex flex-col items-center justify-center text-white p-2">
                     <svg class="w-5 h-5 sm:w-6 sm:h-6 mb-0.5" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/>
                     </svg>
                     <span class="text-[10px] sm:text-[11px] font-bold">Info</span>
                 </button>
 
-                <button id="btn-config" class="vr-circle-btn w-13 h-13 sm:w-16 sm:h-16 rounded-full flex flex-col items-center justify-center text-white p-2">
+                <button id="btn-config" class="vr-circle-btn w-14 h-14 sm:w-16 sm:h-16 rounded-full flex flex-col items-center justify-center text-white p-2">
                     <svg class="w-5 h-5 sm:w-6 sm:h-6 mb-0.5" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.49.49 0 00-.59-.22l-2.39.96a7.03 7.03 0 00-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 00-.59.22L2.74 8.87a.47.47 0 00.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.47.47 0 00-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1112 8.4a3.6 3.6 0 010 7.2z"/>
                     </svg>
@@ -557,6 +570,9 @@
             sensitivity: 1.0,
             // Estado do Gaze (olhar fixo)
             gazeTargetArt: null,
+            gazeTargetHotspot: null,
+            gazeLatchedArt: null,
+            gazeLatchedHotspot: null,
             gazeStartTime: 0,
             gazeDurationMs: 1500,
             gazeCooldownUntil: 0,
@@ -570,7 +586,10 @@
             speechUtterance: null,
             ttsAudioEl: null,
             // Índice de navegação das setas < >
-            currentTourIndex: -1
+            currentTourIndex: -1,
+            // Estado WebXR
+            vrSupported: false,
+            vrSession: null
         };
 
         /* ==========================================================================
@@ -1124,6 +1143,79 @@
             return new THREE.CanvasTexture(canvas);
         }
 
+
+        /* ==========================================================================
+           MODO IMERSIVO WEBXR
+           ========================================================================== */
+        async function configureVRButton() {
+            const button = document.getElementById('btn-vr');
+            const label = document.getElementById('btn-vr-label');
+
+            if (!navigator.xr || !window.isSecureContext) {
+                button.disabled = true;
+                label.textContent = 'VR indisponível';
+                button.title = 'WebXR requer navegador compatível e conexão HTTPS.';
+                return;
+            }
+
+            try {
+                state.vrSupported = await navigator.xr.isSessionSupported('immersive-vr');
+                button.disabled = !state.vrSupported;
+                label.textContent = state.vrSupported ? 'Entrar VR' : 'VR indisponível';
+                button.title = state.vrSupported
+                    ? 'Entrar na galeria em realidade virtual'
+                    : 'Este navegador ou dispositivo não oferece suporte a WebXR imersivo.';
+            } catch (error) {
+                console.warn('Não foi possível verificar o suporte WebXR:', error);
+                button.disabled = true;
+                label.textContent = 'VR indisponível';
+            }
+        }
+
+        async function toggleVR() {
+            const button = document.getElementById('btn-vr');
+            const label = document.getElementById('btn-vr-label');
+
+            try {
+                if (state.vrSession) {
+                    await state.vrSession.end();
+                    return;
+                }
+
+                if (!navigator.xr || !state.vrSupported) {
+                    label.textContent = 'VR indisponível';
+                    return;
+                }
+
+                const session = await navigator.xr.requestSession('immersive-vr', {
+                    optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking']
+                });
+
+                state.renderer.xr.enabled = true;
+                state.renderer.xr.setReferenceSpaceType('local-floor');
+                await state.renderer.xr.setSession(session);
+                state.vrSession = session;
+                label.textContent = 'Sair VR';
+                button.title = 'Encerrar a experiência imersiva';
+
+                const hint = document.getElementById('hud-hint-text');
+                hint.textContent = 'Modo VR ativo. Mire em uma obra para ouvir sua apresentação ou nos círculos do chão para se deslocar.';
+
+                session.addEventListener('end', () => {
+                    state.vrSession = null;
+                    label.textContent = state.vrSupported ? 'Entrar VR' : 'VR indisponível';
+                    button.title = 'Entrar na galeria em realidade virtual';
+                    document.getElementById('hud-hint-text').textContent =
+                        'Arraste para girar 360°, use WASD ou selecione os círculos azuis para andar. Mire em uma obra para conhecer sua história.';
+                }, { once: true });
+            } catch (error) {
+                console.error('Falha ao iniciar o modo VR:', error);
+                label.textContent = state.vrSupported ? 'Entrar VR' : 'VR indisponível';
+                document.getElementById('hud-hint-text').textContent =
+                    'Não foi possível iniciar o VR. Verifique se o navegador tem permissão para usar o dispositivo.';
+            }
+        }
+
         /* ==========================================================================
            CONSTRUÇÃO DO AMBIENTE 3D DO MUSEU (THREE.JS)
            ========================================================================== */
@@ -1141,8 +1233,10 @@
             state.camera.rotation.order = 'YXZ';
 
             state.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            state.renderer.xr.enabled = true;
+            state.renderer.xr.setReferenceSpaceType('local-floor');
             state.renderer.setSize(width, height);
-            state.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            state.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
             state.renderer.shadowMap.enabled = true;
             state.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             container.appendChild(state.renderer.domElement);
@@ -1567,48 +1661,99 @@
             const pillText = document.getElementById('hover-pill-text');
             const circumference = 100.53;
 
-            if (isAnyModalOpen() || state.isDragging) {
+            if (isAnyModalOpen() || state.isDragging || !state.gazeEnabled) {
                 ring.style.strokeDashoffset = circumference;
                 pill.classList.add('opacity-0');
                 state.gazeTargetArt = null;
+                state.gazeTargetHotspot = null;
                 return;
             }
 
-            // Lança raio exatamente do centro da tela (olhar do usuário)
-            state.raycaster.setFromCamera(new THREE.Vector2(0, 0), state.camera);
-            const hits = state.raycaster.intersectObjects(state.paintingMeshes, false);
+            // Em WebXR, utiliza a câmera do olho esquerdo para lançar o raio central.
+            let gazeCamera = state.camera;
+            if (state.renderer.xr.isPresenting) {
+                const xrCamera = state.renderer.xr.getCamera(state.camera);
+                gazeCamera = (xrCamera.cameras && xrCamera.cameras[0]) ? xrCamera.cameras[0] : xrCamera;
+            }
 
-            if (hits.length > 0 && hits[0].distance < 11) {
-                const idx = hits[0].object.userData.index;
+            state.raycaster.setFromCamera(new THREE.Vector2(0, 0), gazeCamera);
+            const artHits = state.raycaster.intersectObjects(state.paintingMeshes, false);
+
+            if (artHits.length > 0 && artHits[0].distance < 11) {
+                const idx = artHits[0].object.userData.index;
                 const art = ARTWORKS[idx];
                 pillText.textContent = `${art.title} — ${art.author}`;
                 pill.classList.remove('opacity-0', 'translate-y-1');
+                state.gazeTargetHotspot = null;
+                state.gazeLatchedHotspot = null;
 
-                if (state.gazeEnabled && now > state.gazeCooldownUntil) {
+                if (state.gazeLatchedArt !== idx && now > state.gazeCooldownUntil) {
                     if (state.gazeTargetArt !== idx) {
                         state.gazeTargetArt = idx;
                         state.gazeStartTime = now;
+                        ring.style.strokeDashoffset = circumference;
                     } else {
-                        const elapsed = now - state.gazeStartTime;
-                        const progress = Math.min(elapsed / state.gazeDurationMs, 1);
+                        const progress = Math.min((now - state.gazeStartTime) / state.gazeDurationMs, 1);
                         ring.style.strokeDashoffset = circumference * (1 - progress);
 
                         if (progress >= 1) {
+                            state.gazeLatchedArt = idx;
                             state.gazeTargetArt = null;
                             ring.style.strokeDashoffset = circumference;
-                            moveToArtwork(idx, true);
+                            openArtworkVideoModal(idx);
                         }
                     }
                 } else {
                     ring.style.strokeDashoffset = circumference;
                 }
-            } else {
-                state.gazeTargetArt = null;
-                ring.style.strokeDashoffset = circumference;
-                pill.classList.add('opacity-0', 'translate-y-1');
+                return;
             }
-        }
 
+            // Hotspots também podem ser acionados pelo olhar, permitindo deslocamento sem controle.
+            const hotspotHits = state.raycaster.intersectObjects(state.hotspotMeshes, false);
+            if (hotspotHits.length > 0 && hotspotHits[0].distance < 12) {
+                const hotspot = hotspotHits[0].object;
+                pillText.textContent = `Mover para: ${hotspot.userData.targetPos.label}`;
+                pill.classList.remove('opacity-0', 'translate-y-1');
+                state.gazeTargetArt = null;
+                state.gazeLatchedArt = null;
+
+                if (state.gazeLatchedHotspot !== hotspot && now > state.gazeCooldownUntil) {
+                    if (state.gazeTargetHotspot !== hotspot) {
+                        state.gazeTargetHotspot = hotspot;
+                        state.gazeStartTime = now;
+                        ring.style.strokeDashoffset = circumference;
+                    } else {
+                        const progress = Math.min((now - state.gazeStartTime) / state.gazeDurationMs, 1);
+                        ring.style.strokeDashoffset = circumference * (1 - progress);
+
+                        if (progress >= 1) {
+                            const point = hotspot.userData.targetPos;
+                            state.targetPos = new THREE.Vector3(point.x, 1.85, point.z);
+                            if (!state.renderer.xr.isPresenting && typeof point.yaw === 'number') {
+                                state.targetYaw = point.yaw;
+                                state.targetPitch = 0;
+                            }
+                            state.gazeLatchedHotspot = hotspot;
+                            state.gazeTargetHotspot = null;
+                            state.gazeCooldownUntil = now + 700;
+                            ring.style.strokeDashoffset = circumference;
+                        }
+                    }
+                } else {
+                    ring.style.strokeDashoffset = circumference;
+                }
+                return;
+            }
+
+            // Ao desviar o olhar, libera nova ativação da mesma obra ou hotspot.
+            state.gazeTargetArt = null;
+            state.gazeTargetHotspot = null;
+            state.gazeLatchedArt = null;
+            state.gazeLatchedHotspot = null;
+            ring.style.strokeDashoffset = circumference;
+            pill.classList.add('opacity-0', 'translate-y-1');
+        }
         /* ==========================================================================
            PLAYER DE VÍDEO ANIMADO + ÁUDIO EXPLICATIVO (NARRAÇÃO PT-BR)
            ========================================================================== */
@@ -1616,6 +1761,18 @@
             closeAllModals(false);
             const art = ARTWORKS[index];
             if (!art) return;
+
+            state.currentTourIndex = index;
+
+            if (state.renderer.xr.isPresenting) {
+                state.activeArtworkIndex = -1;
+                state.videoPlaying = false;
+                state.gazeCooldownUntil = performance.now() + Math.max(art.duration * 1000, 12000);
+                document.getElementById('hud-hint-text').textContent =
+                    `${art.title} — ${art.author}. Ouça a apresentação e continue explorando a galeria.`;
+                startArtworkNarration(art);
+                return;
+            }
 
             state.activeArtworkIndex = index;
             state.videoTime = 0;
@@ -1636,7 +1793,6 @@
             updatePlayPauseUI();
             startArtworkNarration(art);
         }
-
         function closeAllModals(setCooldown = true) {
             stopArtworkNarration();
             state.videoPlaying = false;
@@ -1821,6 +1977,9 @@
                 state.targetPitch = 0;
             });
 
+            // Modo de realidade virtual WebXR
+            document.getElementById('btn-vr').addEventListener('click', toggleVR);
+
             // Botão Mapa
             document.getElementById('btn-map').addEventListener('click', () => {
                 closeAllModals(false);
@@ -1966,13 +2125,16 @@
            LOOP PRINCIPAL DE ANIMAÇÃO E FÍSICA DE MOVIMENTO
            ========================================================================== */
         function updateCameraMovement(dt) {
-            // Interpolação suave da rotação 360°
-            state.yaw += (state.targetYaw - state.yaw) * Math.min(1, dt * 10);
-            state.pitch += (state.targetPitch - state.pitch) * Math.min(1, dt * 10);
-            state.camera.rotation.y = state.yaw;
-            state.camera.rotation.x = state.pitch;
+            const presentingVR = state.renderer.xr.isPresenting;
 
-            // Movimento por teclado (WASD / Setas) ou botão mobile
+            // A orientação da cabeça é controlada pelo headset em WebXR.
+            if (!presentingVR) {
+                state.yaw += (state.targetYaw - state.yaw) * Math.min(1, dt * 10);
+                state.pitch += (state.targetPitch - state.pitch) * Math.min(1, dt * 10);
+                state.camera.rotation.y = state.yaw;
+                state.camera.rotation.x = state.pitch;
+            }
+
             const moveSpeed = 4.6 * dt;
             let moveForward = 0;
             let moveRight = 0;
@@ -1985,14 +2147,24 @@
             }
 
             if (moveForward !== 0 || moveRight !== 0) {
-                state.targetPos = null; // Cancela teletransporte se o usuário andar manualmente
-                const forward = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
-                const right = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+                state.targetPos = null;
+                const forward = new THREE.Vector3();
+                const right = new THREE.Vector3();
+
+                if (presentingVR) {
+                    const xrCamera = state.renderer.xr.getCamera(state.camera);
+                    xrCamera.getWorldDirection(forward);
+                    forward.y = 0;
+                    if (forward.lengthSq() > 0) forward.normalize();
+                    right.crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+                } else {
+                    forward.set(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
+                    right.set(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+                }
 
                 state.camPos.addScaledVector(forward, moveForward * moveSpeed);
                 state.camPos.addScaledVector(right, moveRight * moveSpeed);
             } else if (state.targetPos) {
-                // Caminhada suave até o hotspot ou obra selecionada
                 state.camPos.lerp(state.targetPos, Math.min(1, dt * 4.5));
                 if (state.camPos.distanceTo(state.targetPos) < 0.05) {
                     state.camPos.copy(state.targetPos);
@@ -2000,40 +2172,26 @@
                 }
             }
 
-            // Limites físicos da sala para não atravessar as paredes
             state.camPos.x = THREE.MathUtils.clamp(state.camPos.x, -6.2, 6.2);
             state.camPos.z = THREE.MathUtils.clamp(state.camPos.z, -8.5, 9.2);
             state.camPos.y = 1.85;
-
             state.camera.position.copy(state.camPos);
         }
-
         let lastTime = performance.now();
         function animateLoop(now) {
-            requestAnimationFrame(animateLoop);
             const dt = Math.min((now - lastTime) / 1000, 0.05);
             lastTime = now;
 
             updateCameraMovement(dt);
 
-            // Pulso suave nos hotspots azuis do chão
             const pulse = 1 + Math.sin(now * 0.004) * 0.06;
-            state.hotspotMeshes.forEach((m) => {
-                m.scale.set(pulse, pulse, 1);
-            });
+            state.hotspotMeshes.forEach((mesh) => mesh.scale.set(pulse, pulse, 1));
 
-            // Atualiza seleção por olhar (Gaze VR)
             updateGazeSelection(now);
-
-            // Renderiza a cena 3D
             state.renderer.render(state.scene, state.camera);
 
-            // Se o modal de vídeo estiver aberto, renderiza o próximo frame do vídeo animado
-            if (state.activeArtworkIndex >= 0) {
-                renderArtworkVideoFrame(now);
-            }
+            if (state.activeArtworkIndex >= 0) renderArtworkVideoFrame(now);
         }
-
         function onWindowResize() {
             const container = document.getElementById('vr-canvas-container');
             const w = container.clientWidth || window.innerWidth;
@@ -2053,12 +2211,22 @@
                 initThreeScene();
                 initControls();
                 initUIEvents();
+                configureVRButton();
                 lastTime = performance.now();
-                animateLoop(lastTime);
+                state.renderer.setAnimationLoop(animateLoop);
             } catch (err) {
                 console.error('Erro ao inicializar o Museu em VR:', err);
             }
         };
+    </script>
+    <script>
+        // O aplicativo é armazenado localmente após a primeira abertura com internet.
+        if ('serviceWorker' in navigator && window.isSecureContext) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./service-worker.js')
+                    .catch((error) => console.warn('Service Worker não registrado:', error));
+            });
+        }
     </script>
 </body>
 </html>
