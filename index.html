@@ -1062,17 +1062,22 @@
             ctx.lineWidth = 8;
             ctx.strokeRect(8, 8, 752, 164);
 
-            // Nome da Obra
+            // Nome da Obra: ajusta o tamanho para títulos mais longos.
             ctx.fillStyle = '#18181b';
-            ctx.font = '800 50px Inter, sans-serif';
+            let titleSize = 50;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(title, 384, 72);
+            ctx.font = `800 ${titleSize}px Inter, sans-serif`;
+            while (ctx.measureText(title).width > 700 && titleSize > 28) {
+                titleSize -= 2;
+                ctx.font = `800 ${titleSize}px Inter, sans-serif`;
+            }
+            ctx.fillText(title, 384, 72, 700);
 
             // Nome do Autor
             ctx.fillStyle = '#44403c';
             ctx.font = '500 34px Inter, sans-serif';
-            ctx.fillText(author, 384, 130);
+            ctx.fillText(author, 384, 130, 700);
 
             const tex = new THREE.CanvasTexture(canvas);
             tex.anisotropy = 8;
