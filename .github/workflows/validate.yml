@@ -1,0 +1,33 @@
+name: Validar Museu em VR
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validar JavaScript e manifesto
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script(?![^>]*\\bsrc=)[^>]*>(.*?)</script>", html, re.S | re.I)
+          if not scripts:
+              raise SystemExit("Nenhum script inline encontrado")
+          for i, script in enumerate(scripts):
+              Path(f"/tmp/museu-inline-{i}.js").write_text(script, encoding="utf-8")
+          print(f"{len(scripts)} scripts inline preparados para validação")
+          PY
+          for file in /tmp/museu-inline-*.js; do node --check "$file"; done
+          node --check service-worker.js
+          node --check vendor/three.min.js
+          python3 -m json.tool manifest.webmanifest >/dev/null
+          test -s icons/icon.svg
