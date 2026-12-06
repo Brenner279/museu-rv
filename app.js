@@ -62,7 +62,11 @@ async function prepareVoice(){
   prepareLabel.textContent="INICIALIZANDO MODELO…";
   modelObjectUrl=URL.createObjectURL(blob);
   model=await Vosk.createModel(modelObjectUrl);
-  model.setLogLevel(-1);
+  // Algumas builds do Vosk-Browser não expõem setLogLevel na instância retornada.
+  // A configuração de logs é opcional e não deve impedir o reconhecimento de voz.
+  if (typeof model.setLogLevel === "function") {
+   model.setLogLevel(-1);
+  }
   prepareLabel.textContent="VOZ OFFLINE PREPARADA";prepareButton.classList.add("ready");
   voiceButton.disabled=false;statusEl.textContent="MODELO OFFLINE PRONTO";
   help.textContent="Modelo carregado neste aparelho. Ative o microfone; o reconhecimento será processado localmente.";
