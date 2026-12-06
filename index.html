@@ -55,13 +55,13 @@
 
     <section class="command-area">
       <div class="voice-line">
-        <button id="voice-button" class="voice-button"><span class="mic-icon">🎙</span><span id="voice-button-label">ATIVAR COMANDO DE VOZ</span></button>
+        <div class="voice-buttons"><button id="prepare-voice" class="prepare-button"><span>⬇</span><span id="prepare-label">PREPARAR VOZ OFFLINE · 32 MB</span></button><button id="voice-button" class="voice-button" disabled><span class="mic-icon">🎙</span><span id="voice-button-label">MICROFONE OFFLINE</span></button></div>
         <div class="recognition">
           <span class="field-label">COMANDO RECONHECIDO</span>
           <strong id="recognized-text">Aguardando sua voz…</strong>
         </div>
       </div>
-      <div class="voice-status" id="voice-help">Toque no botão e permita o acesso ao microfone. O reconhecimento depende do serviço de voz disponível no Android.</div>
+      <div class="voice-status" id="voice-help">1. Baixe o modelo de português uma vez (aprox. 32 MB). 2. Depois, ative o microfone. O reconhecimento será executado localmente pelo Vosk.</div>
 
       <details class="manual-controls">
         <summary>Controles de teste (toque)</summary>
@@ -88,6 +88,7 @@
 
     <footer>PROTÓTIPO EDUCACIONAL · FUNCIONA COMO PWA · CONTEÚDO VISUAL LOCAL</footer>
   </main>
+  <script src="https://cdn.jsdelivr.net/npm/vosk-browser@0.0.5/dist/vosk.js" crossorigin="anonymous"></script>
   <script src="./app.js"></script>
 </body>
 </html>
