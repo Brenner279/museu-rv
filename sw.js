@@ -1,4 +1,4 @@
-const CACHE_NAME="holotech-voice-v3";
+const CACHE_NAME="holotech-voice-v4";
 const MODEL_CACHE="holotech-model-pt-v1";
 const APP_FILES=["./","./index.html","./style.css","./app.js","./manifest.webmanifest","./icon.svg"];
 const VOSK_URL="https://cdn.jsdelivr.net/npm/vosk-browser@0.0.5/dist/vosk.js";
