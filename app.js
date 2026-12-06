@@ -56,6 +56,9 @@ async function prepareVoice(){
   const response=await fetch(MODEL_PATH);
   if(!response.ok)throw new Error("Falha no download do modelo. HTTP "+response.status);
   const blob=await response.blob();
+  const modelCache=await caches.open("holotech-model-pt-v1");
+  const cachedModel=await modelCache.match(MODEL_PATH);
+  if(!cachedModel)throw new Error("O modelo foi baixado, mas não ficou salvo para uso offline. Verifique o espaço livre do navegador e tente novamente.");
   prepareLabel.textContent="INICIALIZANDO MODELO…";
   modelObjectUrl=URL.createObjectURL(blob);
   model=await Vosk.createModel(modelObjectUrl);
