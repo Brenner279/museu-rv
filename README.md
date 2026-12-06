@@ -1,60 +1,53 @@
-# Museu em VR 360°
+# HoloTech Voice — Sistema Solar
 
-Galeria educativa em 3D construída com Three.js. Inclui quatro obras ilustradas proceduralmente, placas de identificação, visita guiada, narração em português, seleção por olhar, navegação por teclado/toque e suporte WebXR em dispositivos compatíveis.
+Aplicação educacional para o projetor de reflexão tipo Pepper's Ghost construído com caixa de papelão, acetato transparente e um celular.
 
-## Acessar
+## O que já está incluído
 
-Depois da publicação pelo GitHub Pages:
+- Tela espacial com o Sol e os oito planetas em órbitas animadas.
+- Ficha informativa de cada planeta.
+- Comandos de voz em português quando o navegador oferece a API SpeechRecognition.
+- Comandos de teste pela tela.
+- Modo de projeção que esconde os controles.
+- PWA com cache dos arquivos do aplicativo para abrir sem conexão depois da primeira visita.
+
+## Comandos
+
+- “Mostrar Sol”
+- “Mostrar Mercúrio”, “Mostrar Vênus”, “Mostrar Terra”, “Mostrar Marte”
+- “Mostrar Júpiter”, “Mostrar Saturno”, “Mostrar Urano”, “Mostrar Netuno”
+- “Mostrar Sistema Solar”
+- “Próximo planeta”
+- “Pausar animação”
+- “Continuar animação”
+- “Voltar ao início”
+
+## Limitação atual: reconhecimento de voz offline
+
+O conteúdo visual é local e pode ser armazenado pelo PWA. **O reconhecimento de voz desta versão usa SpeechRecognition do navegador e não está garantido offline.** Em alguns aparelhos Android, o serviço de fala do sistema aceita pacotes de idioma offline; em outros casos ele pode exigir internet. A permissão do microfone também exige HTTPS ou localhost.
+
+Para cumprir offline de forma independente do serviço Google/Android, a próxima etapa é empacotar o Vosk em WebAssembly com o modelo português. O modelo pequeno de português listado pelo projeto Vosk tem aproximadamente 31 MB. Será necessário integrar e testar a biblioteca WASM, o modelo e o processamento local de áudio no aparelho antes de anunciar voz offline como concluída.
+
+Referências técnicas:
+- Vosk Browser: https://github.com/lichess-org/vosk-browser
+- Modelos Vosk: https://alphacephei.com/vosk/models
+- Modelo português pequeno: `vosk-model-small-pt-0.3`
+
+## Publicação
+
+O repositório está preparado para GitHub Pages usando a branch `main` e a pasta raiz (`/`). Depois que o GitHub Pages publicar o novo commit, acesse:
 
 https://brenner279.github.io/museu-rv/
 
-## Executar localmente
+No primeiro acesso, abra com internet para instalar o cache do PWA. Depois, teste o carregamento em modo avião. O microfone deve ser validado separadamente; cache offline do site não significa reconhecimento de voz offline.
 
-O projeto deve ser servido por HTTP ou HTTPS. Não abra o HTML diretamente por `file://`, pois Service Worker e WebXR exigem contexto seguro.
+## Estrutura física (protótipo inicial)
 
-```bash
-python -m http.server 8000
-```
+Medidas de referência para iniciar os testes:
+- Caixa: 22 cm de largura × 18 cm de profundidade × 14 cm de altura.
+- Acetato: começar com uma peça de aproximadamente 20 × 12 cm.
+- Ajustar a inclinação do acetato em um suporte removível, testando entre 40° e 50°.
+- Celular na parte superior, com a tela voltada para a lâmina refletora.
+- Deixar passagem livre para o microfone do celular e evitar que a borda da caixa o tampe.
 
-Acesse http://localhost:8000.
-
-## Controles
-
-- Computador: arraste para olhar ao redor; use WASD ou as setas para caminhar.
-- Celular/tablet: arraste para girar e use o botão de caminhada.
-- Obras: clique em um quadro ou mantenha o retículo central sobre ele.
-- Hotspots: mire nos círculos azuis do chão para deslocar-se.
-- VR: use **Entrar VR** em navegador e equipamento compatíveis com WebXR, com o site publicado em HTTPS.
-
-## Uso offline
-
-O aplicativo utiliza Three.js local em `vendor/three.min.js` e um Service Worker que armazena o núcleo do projeto em cache. A primeira abertura deve ocorrer com internet para que o navegador baixe os arquivos e registre o Service Worker.
-
-1. Abra o endereço do GitHub Pages com internet.
-2. Aguarde o carregamento completo e o registro do Service Worker.
-3. Recarregue a página e abra-a novamente.
-4. Desative a internet e teste a galeria.
-
-O cache offline depende de o navegador manter os dados do site. O CSS utilitário do Tailwind ainda é carregado pelo Play CDN e armazenado em cache na primeira visita; portanto, a primeira instalação visual completa requer conexão. Se a CDN não puder ser armazenada, a cena 3D e os estilos próprios continuam no HTML, mas parte da apresentação visual pode ficar sem os estilos utilitários.
-
-## Compatibilidade VR
-
-O modo imersivo usa WebXR `immersive-vr`. Sua disponibilidade depende do navegador, dispositivo/headset, permissões e HTTPS. Em dispositivos sem WebXR, o modo 3D convencional continua disponível. O modo VR usa a orientação da cabeça e seleção por olhar. A narração usa Web Speech API e depende de uma voz em português instalada no dispositivo.
-
-## Obras e direitos de uso
-
-As quatro imagens exibidas nesta versão são ilustrações procedurais desenhadas em Canvas, não reproduções fotográficas fiéis dos quadros originais. Os nomes, artistas e datas são apresentados como conteúdo educativo. Para uma exposição com reproduções fiéis, adicione arquivos de obras em domínio público ou com licença compatível, registre a origem e inclua-os no cache offline.
-
-## Arquivos principais
-
-- `index.html`: interface, cena 3D, navegação e narração.
-- `vendor/three.min.js`: Three.js local.
-- `service-worker.js`: cache offline versionado.
-- `manifest.webmanifest`: configuração PWA.
-- `icons/icon.svg`: ícone do aplicativo.
-
-## Limitações conhecidas
-
-- O modo VR só pode ser validado em um headset/navegador WebXR real; não é possível garantir compatibilidade universal por teste estático.
-- A narração por voz depende das vozes fornecidas pelo sistema operacional/navegador.
-- As pinturas ainda são representações procedurais; não devem ser apresentadas como imagens originais.
+As dimensões são preliminares. A posição final da lâmina depende do tamanho da tela, do ângulo da imagem e da geometria real da caixa. Faça o teste óptico antes de fixar o acetato de forma permanente.
