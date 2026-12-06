@@ -60,6 +60,7 @@ function executeCommand(raw) {
   const text = normalize(raw);
   recognized.textContent = raw;
   if (!text) return;
+  if (text.includes("modo de configuracao") || text.includes("sair da projecao") || text.includes("fechar modo projecao")) { document.body.classList.remove("projection-mode"); recognized.textContent = "Modo de configuração"; return; }
   if (text.includes("voltar") || text.includes("inicio") || text.includes("comecar de novo")) { showAll(); return; }
   if (text.includes("pausar") || text.includes("parar animacao")) { stage.classList.add("paused"); recognized.textContent = "Animação pausada"; return; }
   if (text.includes("continuar") || text.includes("retomar") || text.includes("voltar animacao")) { stage.classList.remove("paused"); recognized.textContent = "Animação retomada"; return; }
